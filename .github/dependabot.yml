@@ -4,6 +4,10 @@ updates:
   - package-ecosystem: gradle
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # CodeQL анализирует Kotlin только до 2.4.x; переход на 2.5 — когда CodeQL его поддержит.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.5.0"]
     groups:
       # Плагины сборки (AGP, Kotlin) обновляются вместе с библиотеками: новые библиотеки часто требуют новый AGP.
       all-gradle:
