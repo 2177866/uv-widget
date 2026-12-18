@@ -38,7 +38,7 @@ jobs:
       - name: Итог
         if: always()
         run: cat device-results/summary.txt >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: device-results
