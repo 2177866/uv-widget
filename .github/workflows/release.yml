@@ -1,0 +1,79 @@
+# Сборка подписанных APK.
+# - Тег vX.Y или vX.Y.Z → сборка и релиз на GitHub с двумя APK.
+# - Ручной запуск (Actions → Release → Run workflow) → только сборка, APK в артефактах запуска.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Версия из тега
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-ci"; fi
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Ключ подписи из секретов
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Секрет KEYSTORE_BASE64 не задан"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Сборка
+        run: gradle --no-daemon assembleRelease -PappVersion=${{ steps.ver.outputs.name }}
+
+      - name: Проверка подписи
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "SHA-256"
+
+      - name: Переименовать APK
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk  "out/uv-index-${{ steps.ver.outputs.name }}.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "out/uv-index-wear-${{ steps.ver.outputs.name }}.apk"
+
+      - name: Убрать ключ
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ steps.ver.outputs.name }}
+          path: out/*.apk
+
+      - name: Релиз
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          generate_release_notes: true

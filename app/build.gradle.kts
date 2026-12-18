@@ -11,6 +11,13 @@ val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties()
 if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(it) }
 
+// Версия: из -PappVersion (тег vX.Y.Z в CI), иначе значения ниже.
+val appVersion: String? = providers.gradleProperty("appVersion").orNull?.takeIf { it.first().isDigit() && !it.contains("ci") }
+fun versionCodeOf(v: String): Int {
+    val p = v.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
+    return p[0] * 10000 + p[1] * 100 + p[2]
+}
+
 android {
     namespace = "io.uvwidget"
     compileSdk = 35
@@ -19,8 +26,8 @@ android {
         applicationId = "io.uvwidget"
         minSdk = 31
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = appVersion?.let { versionCodeOf(it) } ?: 2
+        versionName = appVersion ?: "2.0"
     }
     signingConfigs {
         if (keystoreFile.exists()) create("release") {
