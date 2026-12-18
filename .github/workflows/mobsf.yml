@@ -22,7 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       # Без ключа подписи release собирается неподписанным — для анализа этого достаточно.
       - run: ./gradlew --no-daemon assembleFossRelease assembleFullRelease
       - name: Сканирование
