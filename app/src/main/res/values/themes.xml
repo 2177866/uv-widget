@@ -1,0 +1,4 @@
+<resources>
+    <!-- Material 3 с динамическими цветами, светлая/тёмная — по системе. -->
+    <style name="Theme.UvWidget" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar" />
+</resources>

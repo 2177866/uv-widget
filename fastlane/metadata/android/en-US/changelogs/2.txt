@@ -1,0 +1,1 @@
+Widget tap opens the app, refresh button on the widget, sunscreen reminder on the main screen, Hebrew and Chinese.

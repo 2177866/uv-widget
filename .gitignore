@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Сборки и рабочие скриншоты
+dist/
+screenshots/
+
+# Ключ подписи и пароли — никогда в репозиторий
+keystore.properties
+*.jks
+*.keystore

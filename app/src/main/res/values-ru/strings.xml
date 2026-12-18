@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UV-индекс</string>
+    <string name="widget_desc">UV-индекс по геолокации или выбранному городу</string>
+
+    <string name="level_low">Низкий</string>
+    <string name="level_moderate">Умеренный</string>
+    <string name="level_high">Высокий</string>
+    <string name="level_very_high">Очень высокий</string>
+    <string name="level_extreme">Экстремальный</string>
+
+    <string name="adv_glasses">очки</string>
+    <string name="adv_sunscreen">крем</string>
+    <string name="adv_hat">шляпа</string>
+    <string name="adv_shade">тень</string>
+    <string name="adv_indoors">в полдень — в помещении</string>
+
+    <string name="window_fmt">защита %1$d–%2$d</string>
+    <string name="window_none">защита не нужна</string>
+    <string name="max_fmt">макс %d</string>
+    <string name="burn_fmt">ожог ~%s</string>
+    <string name="min_fmt">%d мин</string>
+    <string name="hour_fmt">%d ч</string>
+    <string name="hour_min_fmt">%1$d ч %2$d мин</string>
+    <string name="uv_index">UV-индекс</string>
+    <string name="loading">Загрузка…</string>
+    <string name="updating">Обновление…</string>
+    <string name="tap_to_refresh">Нажмите для обновления</string>
+    <string name="need_location">Откройте приложение и дайте доступ к геолокации</string>
+    <string name="need_city">Выберите город в приложении</string>
+
+    <string name="action_settings">Настройки</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="uv_now_fmt">UV %1$s · %2$s</string>
+    <string name="updated_fmt">Обновлено в %s</string>
+    <string name="today">Сегодня</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="today_by_hour">Сегодня по часам</string>
+    <string name="week">На 7 дней</string>
+    <string name="legend_uv">макс. UV</string>
+    <string name="legend_temp">макс. температура</string>
+    <string name="protect_label">Защита</string>
+    <string name="burn_label">Ожог без крема</string>
+    <string name="max_today_label">Макс. сегодня</string>
+    <string name="error_fmt">Не удалось загрузить данные: %s</string>
+    <string name="no_target">Разрешите геолокацию или выберите город в настройках</string>
+
+    <string name="tab_widget">Виджет</string>
+    <string name="tab_personal">Персональные</string>
+    <string name="tab_notifications">Уведомления</string>
+
+    <string name="sec_location">Местоположение</string>
+    <string name="loc_gps">Геолокация</string>
+    <string name="loc_city">Город</string>
+    <string name="btn_allow_location">Разрешить геолокацию</string>
+    <string name="btn_allow_always">Разрешить «всегда» для фона</string>
+    <string name="label_country">Страна</string>
+    <string name="label_city">Город</string>
+    <string name="hint_city">Название города</string>
+    <string name="btn_find">Найти</string>
+    <string name="city_selected_fmt">Выбран: %s</string>
+    <string name="city_none">Город не выбран</string>
+    <string name="city_not_found">Город не найден</string>
+    <string name="choose_from_list">Выберите город из списка</string>
+    <string name="searching">Поиск…</string>
+    <string name="search_error_fmt">Ошибка поиска: %s</string>
+    <string name="sec_display">Отображение</string>
+    <string name="view_index">Индекс</string>
+    <string name="view_chart">График по часам</string>
+    <string name="view_hint">Узкий виджет показывает 4 ближайших часа, широкий — весь день.</string>
+    <string name="sec_appearance">Оформление</string>
+    <string name="theme_system">Системный</string>
+    <string name="theme_light">Светлый</string>
+    <string name="theme_dark">Тёмный</string>
+    <string name="label_opacity">Непрозрачность фона</string>
+    <string name="sec_show">Что показывать на виджете</string>
+    <string name="show_icons">Значки защиты</string>
+    <string name="show_window">Часы защиты</string>
+    <string name="show_burn">Время до ожога</string>
+    <string name="show_temp">Текущая температура</string>
+    <string name="show_chart_temp">Линия температуры на графиках</string>
+    <string name="show_max">Максимум за день</string>
+    <string name="show_place">Город</string>
+    <string name="show_time">Время обновления</string>
+    <string name="sec_units">Единицы температуры</string>
+    <string name="unit_c">°C</string>
+    <string name="unit_f">°F</string>
+    <string name="sec_language">Язык</string>
+    <string name="lang_system">Язык системы</string>
+    <string name="sec_interval">Частота обновления</string>
+    <string name="every_min_fmt">Каждые %d мин</string>
+    <string name="every_hour_fmt">Каждые %d ч</string>
+
+    <string name="sec_skin">Тип кожи</string>
+    <string name="skin_hint">Нужен для расчёта времени до ожога (шкала Фицпатрика)</string>
+    <string name="sec_sunscreen">Солнцезащитный крем</string>
+    <string name="spf_none">Без крема</string>
+    <string name="spf_fmt">SPF %d</string>
+    <string name="burn_need_skin">Укажите тип кожи, чтобы видеть время до ожога.</string>
+    <string name="burn_low">Сейчас UV низкий — ожог маловероятен.</string>
+    <string name="burn_now_fmt">Без крема ожог через ~%s.</string>
+    <string name="burn_reapply_fmt">С SPF %1$d обновляйте крем каждые %2$s.</string>
+    <string name="estimate_note">Это оценка: облака, вода, песок и количество крема заметно влияют на результат.</string>
+    <string-array name="skin_types">
+        <item>Не указан</item>
+        <item>I — очень светлая, всегда обгорает</item>
+        <item>II — светлая, легко обгорает</item>
+        <item>III — средняя, иногда обгорает</item>
+        <item>IV — оливковая, редко обгорает</item>
+        <item>V — смуглая, почти не обгорает</item>
+        <item>VI — тёмная, не обгорает</item>
+    </string-array>
+
+    <string name="sec_alert">Высокий UV</string>
+    <string name="alert_switch">Уведомлять, когда UV достигнет</string>
+    <string name="alert_value_fmt">UV %d и выше</string>
+    <string name="summary_switch">Утренняя сводка</string>
+    <string name="summary_hint">Когда сегодня нужна защита, после 7:00</string>
+    <string name="sec_spf_reminder">Напоминание про крем</string>
+    <string name="applied_at_fmt">Нанесён в %s</string>
+    <string name="btn_change_time">Изменить время</string>
+    <string name="btn_applied">Я нанёс крем</string>
+    <string name="btn_cancel">Отменить напоминание</string>
+    <string name="reminder_at_fmt">Напомню в %s</string>
+    <string name="reminder_none">Напоминание не установлено</string>
+    <string name="pick_time_title">Когда нанесли крем?</string>
+    <string name="sec_lock">Экран блокировки</string>
+    <string name="lock_switch">Показывать UV на экране блокировки</string>
+    <string name="lock_hint">Тихое постоянное уведомление с текущим UV; цифра видна и в строке состояния.</string>
+
+    <string name="ch_uv">UV-оповещения</string>
+    <string name="ch_uv_desc">Высокий UV и утренняя сводка</string>
+    <string name="ch_spf">Напоминание про крем</string>
+    <string name="ch_status">Текущий UV (экран блокировки)</string>
+    <string name="n_alert_title_fmt">UV %1$d — %2$s</string>
+    <string name="n_alert_text_fmt">Достиг порога %d. Нужна защита: крем, очки, тень.</string>
+    <string name="n_alert_burn_fmt">Ожог без крема через ~%s.</string>
+    <string name="n_summary_title">UV сегодня</string>
+    <string name="n_summary_low_fmt">Сегодня UV низкий (макс. %d). Защита не нужна.</string>
+    <string name="n_summary_text_fmt">Защита нужна с %1$d:00 до %2$d:00, макс. UV %3$d.</string>
+    <string name="n_spf_title">Пора обновить крем</string>
+    <string name="n_spf_text">Защита крема ослабла. Нанесите ещё слой.</string>
+    <string name="n_spf_again">Нанёс — напомнить снова</string>
+    <string name="sec_app_theme">Тема приложения</string>
+    <string name="sec_general">Общие</string>
+    <string name="info_skin_title">Как определить тип кожи?</string>
+    <string name="info_skin_body"><![CDATA[Вспомните, как кожа реагирует на первое сильное солнце в сезоне без крема.\n\n<b>I</b> — всегда обгорает, не загорает. Очень светлая кожа, часто веснушки, рыжие или светлые волосы, светлые глаза.\n<b>II</b> — легко обгорает, загорает слабо. Светлая кожа, светлые волосы и глаза.\n<b>III</b> — иногда обгорает, загорает постепенно. Средний тон кожи, русые или каштановые волосы.\n<b>IV</b> — редко обгорает, легко загорает. Оливковая или светло-коричневая кожа, тёмные волосы и глаза.\n<b>V</b> — почти не обгорает, сильно загорает. Смуглая кожа.\n<b>VI</b> — практически не обгорает. Тёмно-коричневая или чёрная кожа.\n\nЕсли сомневаетесь, выберите более светлый тип: оценка будет осторожнее.]]></string>
+    <string name="info_spf_title">Как выбрать SPF?</string>
+    <string name="info_spf_body"><![CDATA[• <b>Широкий спектр</b>: крем должен защищать и от UVA, и от UVB.\n• <b>SPF</b>: ВОЗ рекомендует не ниже SPF 15; дерматологи обычно советуют SPF 30+, а для светлой кожи, детей, гор, снега и пляжа — 50+.\n• <b>Не экономьте</b>: около чайной ложки на лицо и шею, около 30 мл на всё тело. Большинство наносит слишком мало.\n• <b>Обновляйте</b> каждые 2 часа и после купания, пота или вытирания полотенцем.\n• Крем не делает долгое пребывание на солнце безопасным: сочетайте его с тенью, одеждой, шляпой и очками.]]></string>
+    <string name="info_uv_title">Какой UV-индекс опасен?</string>
+    <string name="info_uv_body"><![CDATA[UV-индекс (шкала ВОЗ) показывает, как быстро солнце может навредить коже и глазам. Защита нужна начиная с <b>3</b>.]]></string>
+    <string name="scale_low"><![CDATA[<b>0–2 · Низкий.</b> Можно спокойно находиться на улице. В яркий день — очки.]]></string>
+    <string name="scale_moderate"><![CDATA[<b>3–5 · Умеренный.</b> В полдень держитесь в тени, нужны одежда, шляпа и крем.]]></string>
+    <string name="scale_high"><![CDATA[<b>6–7 · Высокий.</b> Защита обязательна: тень в полдень, одежда, шляпа, крем, очки.]]></string>
+    <string name="scale_very_high"><![CDATA[<b>8–10 · Очень высокий.</b> Усиленная защита: по возможности не выходите в полдень; тень, одежда, шляпа и крем обязательны.]]></string>
+    <string name="scale_extreme"><![CDATA[<b>11+ · Экстремальный.</b> Незащищённая кожа обгорает за минуты. В полдень лучше оставаться в помещении.]]></string>
+    <string name="info_uv_note">Снег, песок и вода отражают ультрафиолет и усиливают его; лёгкие облака не защищают. Источник: ВОЗ.</string>
+    <string name="skin_bars_fmt">Время до ожога без крема при UV %d</string>
+    <string name="spf_block_title">Какую долю UVB-лучей задерживает крем</string>
+    <string name="tile_face">1 ч. л.</string>
+    <string name="tile_face_sub">лицо и шея</string>
+    <string name="tile_body">~30 мл</string>
+    <string name="tile_body_sub">всё тело</string>
+    <string name="tile_before">15–30 мин</string>
+    <string name="tile_before_sub">до выхода</string>
+    <string name="tile_reapply">каждые 2 ч</string>
+    <string name="tile_reapply_sub">и после купания</string>
+    <string name="now_label">сейчас</string>
+    <string name="spf_off">Нет</string>
+</resources>

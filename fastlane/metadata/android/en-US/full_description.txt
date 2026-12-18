@@ -1,0 +1,11 @@
+<p>See the UV index at a glance on your home screen and know when to protect your skin.</p>
+<ul>
+<li>Widget: current UV with WHO colours, or an hourly chart for the day; protection icons; refresh button</li>
+<li>7-day forecast with max UV and temperature</li>
+<li>Time to sunburn for your skin type and SPF advice</li>
+<li>Alerts when UV reaches your threshold, morning summary, sunscreen re-apply reminder</li>
+<li>UV on the lock screen</li>
+<li>GPS is optional: pick a country and city instead</li>
+<li>Light and dark theme, 7 languages, Wear OS tile</li>
+</ul>
+<p>Weather data by Open-Meteo.com. No account, no ads, no tracking.</p>

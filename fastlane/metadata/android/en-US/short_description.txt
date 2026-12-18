@@ -1,0 +1,1 @@
+UV index widget with hourly chart, sunburn time and sunscreen reminders

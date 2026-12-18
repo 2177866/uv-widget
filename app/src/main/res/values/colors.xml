@@ -1,0 +1,10 @@
+<resources>
+    <!-- Палитра виджета. «Системный» берёт светлую или тёмную по режиму телефона (Material You). -->
+    <color name="wl_bg">@android:color/system_neutral1_50</color>
+    <color name="wl_text">@android:color/system_neutral1_900</color>
+    <color name="wl_text2">@android:color/system_neutral2_700</color>
+    <color name="wd_bg">@android:color/system_neutral1_900</color>
+    <color name="wd_text">@android:color/system_neutral1_50</color>
+    <color name="wd_text2">@android:color/system_neutral2_200</color>
+    <color name="widget_text">@color/wl_text</color>
+</resources>
