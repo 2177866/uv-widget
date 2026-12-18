@@ -50,8 +50,9 @@ The two phone APKs share the package name and signature, so you can switch betwe
 
 ## Quality and security
 - Unit tests, Android Lint and a build of every variant on each commit ([CI](.github/workflows/ci.yml)); [CodeQL](.github/workflows/codeql.yml) code scanning.
-- Weekly emulator run: screenshots, location, StrictMode, LeakCanary and 5,000 [Monkey](https://developer.android.com/studio/test/other-testing-tools/monkey) events ([device tests](.github/workflows/device-tests.yml)).
-- Every release is scanned with [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) ([workflow](.github/workflows/mobsf.yml), [latest report](docs/security-report.md)).
+- Emulator run weekly and before every release: screenshots, location, StrictMode, LeakCanary and 5,000 [Monkey](https://developer.android.com/studio/test/other-testing-tools/monkey) events ([device tests](.github/workflows/device-tests.yml)).
+- Every release is scanned with [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) ([workflow](.github/workflows/mobsf.yml), [report](docs/security-report.md)).
+- A release is published only if the emulator run (no crashes, no memory leaks) and MobSF (no high-severity findings) pass.
 
 ## Privacy
 No account, no ads, no analytics, no trackers. The app sends only coordinates (or a city name when you search) to [Open-Meteo](https://open-meteo.com). Settings stay on the device.

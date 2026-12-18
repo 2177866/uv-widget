@@ -25,7 +25,9 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -95,29 +97,39 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        prefs.lastData()?.let { showNow(it) }
+        val last = prefs.lastData()
+        last?.let { showNow(it) }
+        if (week.isEmpty()) {
+            week = UvRepository.cachedWeek(this, last?.localNow()?.toLocalDate() ?: LocalDate.now())
+            if (week.isNotEmpty()) showWeek()
+        }
         refreshSpf()
-        load()
+        // Вернулись из настроек или из другого приложения: если данные свежие, сеть не трогаем.
+        val fresh = last != null && !prefs.fetchFailed &&
+            System.currentTimeMillis() - last.updatedAt < RELOAD_AFTER_MS
+        if (!fresh || prefs.weekJson == null) load()
     }
 
+    private var loading: Job? = null
+
+    /** Загрузка с экрана; повторное нажатие, пока идёт загрузка, ничего не запускает. */
     private fun load() {
-        lifecycleScope.launch {
+        if (loading?.isActive == true) return
+        loading = lifecycleScope.launch {
             val target = UvRepository.target(this@MainActivity)
             if (target == null) {
                 setStatus(getString(R.string.no_target))
                 return@launch
             }
             val weekJob = async { runCatching { UvRepository.fetchWeek(this@MainActivity, target) } }
-            runCatching { UvRepository.fetch(this@MainActivity, target) }
-                .onSuccess { d ->
-                    prefs.saveData(d)
-                    WidgetRenderer.render(this@MainActivity, d, stale = false)
-                    WearSync.push(this@MainActivity, d)
-                    Notifier.afterUpdate(this@MainActivity, d)
-                    setStatus(null)
-                    showNow(d)
-                }
-                .onFailure { setStatus(getString(R.string.error_fmt, it.message ?: "")) }
+            try {
+                showNow(UvUpdater.refresh(this@MainActivity))
+                setStatus(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setStatus(getString(R.string.error_fmt, e.message ?: ""))
+            }
             weekJob.await().onSuccess { week = it; showWeek() }
         }
     }
@@ -128,19 +140,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showNow(d: UvData) {
-        val (label, color) = Sun.level(this, d.uv)
-        findViewById<TextView>(R.id.hero_value).text = d.uv.roundToInt().toString()
+        val uv = d.uvNow()
+        val (label, color) = Sun.level(this, uv)
+        findViewById<TextView>(R.id.hero_value).text = uv.roundToInt().toString()
         findViewById<ImageView>(R.id.hero_circle).setColorFilter(color)
         findViewById<TextView>(R.id.hero_level).text = label
         findViewById<TextView>(R.id.hero_place).text = d.place ?: ""
         findViewById<TextView>(R.id.hero_temp).text = Sun.temp(d.temp)?.takeIf { prefs.showTemp } ?: ""
         val time = android.text.format.DateFormat.getTimeFormat(this).format(Date(d.updatedAt))
         findViewById<TextView>(R.id.hero_meta).text =
-            getString(R.string.uv_now_fmt, "%.1f".format(d.uv), getString(R.string.updated_fmt, time))
+            listOfNotNull(
+                getString(R.string.uv_now_fmt, "%.1f".format(uv), getString(R.string.updated_fmt, time)),
+                getString(R.string.clear_sky_mark).takeIf { prefs.clearSky },
+            ).joinToString(" · ")
 
         val chips = findViewById<ChipGroup>(R.id.advice)
         chips.removeAllViews()
-        Sun.advice(d.uv).forEach { a ->
+        Sun.advice(uv).forEach { a ->
             chips.addView(Chip(this).apply {
                 text = "${a.emoji}  ${getString(a.label)}"
                 isClickable = false; isCheckable = false
@@ -154,13 +170,13 @@ class MainActivity : AppCompatActivity() {
             window?.let { "${it.first}–${it.second}" } ?: "—")
         addStat(stats, getString(R.string.max_today_label), d.uvMaxToday?.roundToInt()?.toString() ?: "—")
         addStat(stats, getString(R.string.burn_label),
-            Sun.burnMinutes(d.uv, prefs.skinType)?.let { "~" + Sun.formatMinutes(this, it) } ?: "—")
+            Sun.burnMinutes(uv, prefs.skinType)?.let { "~" + Sun.formatMinutes(this, it) } ?: "—")
 
         val on = MaterialColors.getColor(stats, com.google.android.material.R.attr.colorOnSurface)
         val line = MaterialColors.getColor(stats, com.google.android.material.R.attr.colorTertiary)
         val w = screenWidthDp() - 64
         findViewById<ImageView>(R.id.chart_today).setImageBitmap(
-            ChartRenderer.draw(d.hourly, d.currentHour, 24, w * 3, 170 * 3, on,
+            ChartRenderer.draw(d.hourly, d.hourNow(), 24, w * 3, 170 * 3, on,
                 temps = d.hourlyTemp.takeIf { prefs.chartTemp && it.size >= 24 }, lineColor = line)
         )
     }
@@ -213,7 +229,8 @@ class MainActivity : AppCompatActivity() {
         )
 
         days.removeAllViews()
-        val today = LocalDate.now()
+        // «Сегодня» — по времени выбранного места, а не телефона.
+        val today = prefs.lastData()?.localNow()?.toLocalDate() ?: LocalDate.now()
         val fmt = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
         for (d in week) {
             val row = LinearLayout(this).apply {
@@ -294,4 +311,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun screenWidthDp() = resources.configuration.screenWidthDp
     private fun dp(v: Int) = (v * resources.displayMetrics.density).roundToInt()
+
+    companion object {
+        /** Не перезагружать данные при возврате на экран, если им меньше 10 минут. */
+        private const val RELOAD_AFTER_MS = 10 * 60 * 1000L
+    }
 }

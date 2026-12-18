@@ -17,8 +17,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.math.roundToInt
 
 object Notifier {
@@ -58,7 +56,9 @@ object Notifier {
     /** Вызывается после каждого обновления данных. */
     fun afterUpdate(ctx: Context, d: UvData) {
         val prefs = Prefs(ctx)
-        val today = LocalDate.now().toString()
+        // «Сегодня» и «после 7 утра» — по времени места, для которого данные, а не телефона.
+        val now = d.localNow()
+        val today = now.toLocalDate().toString()
 
         if (prefs.alertEnabled && d.uv >= prefs.alertThreshold && prefs.lastAlertDay != today) {
             val (label, _) = Sun.level(ctx, d.uv)
@@ -71,7 +71,7 @@ object Notifier {
         }
 
         if (prefs.summaryEnabled && prefs.lastSummaryDay != today &&
-            LocalTime.now().hour >= SUMMARY_FROM_HOUR && d.hourly.isNotEmpty()
+            now.hour >= SUMMARY_FROM_HOUR && d.hourly.isNotEmpty()
         ) {
             val window = Sun.protectionWindow(d.hourly)
             val max = d.uvMaxToday?.roundToInt() ?: d.hourly.max().roundToInt()
@@ -92,19 +92,20 @@ object Notifier {
             NotificationManagerCompat.from(ctx).cancel(ID_STATUS)
             return
         }
-        val (label, color) = Sun.level(ctx, d.uv)
+        val uv = d.uvNow()
+        val (label, color) = Sun.level(ctx, uv)
         val title = listOfNotNull(
-            ctx.getString(R.string.uv_now_fmt, d.uv.roundToInt().toString(), label),
+            ctx.getString(R.string.uv_now_fmt, uv.roundToInt().toString(), label),
             Sun.temp(d.temp)?.takeIf { prefs.showTemp },
         ).joinToString(" · ")
         val text = listOfNotNull(
-            Sun.adviceEmoji(d.uv),
+            Sun.adviceEmoji(uv),
             Sun.windowText(ctx, d.hourly).takeIf { d.hourly.isNotEmpty() },
-            Sun.burnMinutes(d.uv, prefs.skinType)?.let { ctx.getString(R.string.burn_fmt, Sun.formatMinutes(ctx, it)) },
+            Sun.burnMinutes(uv, prefs.skinType)?.let { ctx.getString(R.string.burn_fmt, Sun.formatMinutes(ctx, it)) },
             d.place,
         ).joinToString(" · ")
         val n = NotificationCompat.Builder(ctx, CH_STATUS)
-            .setSmallIcon(numberIcon(d.uv.roundToInt()))
+            .setSmallIcon(numberIcon(uv.roundToInt()))
             .setColor(color)
             .setContentTitle(title)
             .setContentText(text)

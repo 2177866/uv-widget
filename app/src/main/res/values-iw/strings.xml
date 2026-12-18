@@ -158,4 +158,7 @@
         <item>V — חום, נכווה לעיתים רחוקות</item>
         <item>VI — כהה, לא נכווה</item>
     </string-array>
+    <string name="show_clear_sky">UV בשמיים בהירים (ללא עננים)</string>
+    <string name="clear_sky_mark">שמיים בהירים</string>
+    <string name="no_network">אין חיבור</string>
 </resources>

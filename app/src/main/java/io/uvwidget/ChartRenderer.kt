@@ -16,6 +16,25 @@ object ChartRenderer {
     private fun alpha(c: Int, a: Int) = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
 
     /**
+     * Какие часы показать. Весь светлый день (от первого до последнего часа с UV, с запасом в час),
+     * если влезает. Иначе — maxBars часов начиная с текущего; а если впереди уже темно
+     * (вечер на узком виджете) — часы вокруг дневного максимума, чтобы не рисовать пустые столбики.
+     */
+    internal fun window(hourly: List<Double>, currentHour: Int, maxBars: Int): List<Int> {
+        val lit = hourly.indices.filter { hourly[it] >= 0.05 }
+        val from = minOf((lit.firstOrNull() ?: 6) - 1, currentHour).coerceIn(0, 23)
+        val to = maxOf((lit.lastOrNull() ?: 18) + 1, currentHour).coerceIn(0, 23)
+        if (to - from + 1 <= maxBars) return (from..to).toList()
+        val last = 24 - maxBars
+        var start = currentHour.coerceIn(0, last)
+        if (lit.isNotEmpty() && (start until start + maxBars).none { it in lit }) {
+            val peak = hourly.indices.maxBy { hourly[it] }
+            start = (peak - maxBars / 2).coerceIn(0, last)
+        }
+        return (start until start + maxBars).toList()
+    }
+
+    /**
      * @param maxBars сколько столбцов помещается по ширине. Если весь светлый день
      * не влезает — показываем окно, начиная с текущего часа (на узком виджете это 4 часа вперёд).
      * @param temps почасовая температура на сутки или null — без линии температуры.
@@ -27,18 +46,7 @@ object ChartRenderer {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         if (hourly.isEmpty()) return bmp
         val c = Canvas(bmp)
-
-        // Светлая часть суток: от первого до последнего часа с UV > 0 (с запасом в час).
-        val lit = hourly.indices.filter { hourly[it] >= 0.05 }
-        var from = (lit.firstOrNull() ?: 6) - 1
-        var to = (lit.lastOrNull() ?: 18) + 1
-        from = minOf(from, currentHour).coerceIn(0, 23)
-        to = maxOf(to, currentHour).coerceIn(0, 23)
-        var hours = (from..to).toList()
-        if (hours.size > maxBars) {
-            val start = currentHour.coerceAtMost(24 - maxBars).coerceAtLeast(0)
-            hours = (start until start + maxBars).toList()
-        }
+        val hours = window(hourly, currentHour, maxBars)
         val everyHour = hours.size <= 8
 
         val labelH = 34f

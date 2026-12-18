@@ -1,8 +1,8 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Релизная подпись: читается из keystore.properties (не в репозитории).
@@ -14,13 +14,13 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(i
 
 android {
     namespace = "io.uvwidget.wear"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         // Тот же applicationId, что у телефона, — иначе Data Layer не свяжет приложения.
         applicationId = "io.uvwidget"
         minSdk = 30
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 20100
         versionName = "2.1"
     }
@@ -44,16 +44,20 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+    // Шкала UV (UvScale) общая для телефона и часов.
+    sourceSets["main"].kotlin.directories += "../shared/src/main/kotlin"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
+// AGP 9: Kotlin встроен в Android-плагин, отдельный kotlin-android не нужен.
+kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
 dependencies {
-    implementation("androidx.wear.tiles:tiles:1.4.1")
-    implementation("androidx.wear.protolayout:protolayout:1.2.1")
-    implementation("androidx.concurrent:concurrent-futures:1.2.0")
-    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.wear.tiles:tiles:1.6.2")
+    implementation("androidx.wear.protolayout:protolayout:1.4.2")
+    implementation("androidx.concurrent:concurrent-futures:1.3.0")
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
 }

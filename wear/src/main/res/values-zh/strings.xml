@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="level_low">低</string>
+    <string name="level_moderate">中等</string>
+    <string name="level_high">高</string>
+    <string name="level_very_high">很高</string>
+    <string name="level_extreme">极高</string>
+    <string name="window_fmt">防护 %1$d–%2$d</string>
+    <string name="window_none">无需防护</string>
+    <string name="max_fmt">最高 %d</string>
+    <string name="burn_fmt">晒伤 ~%s</string>
+    <string name="min_fmt">%d 分钟</string>
+    <string name="hour_fmt">%d 小时</string>
+    <string name="hour_min_fmt">%1$d 小时 %2$d 分钟</string>
+    <string name="uv_index">紫外线指数</string>
+    <string name="app_name">紫外线指数</string>
+    <string name="open_app">请打开</string>
+    <string name="on_phone">手机上的应用</string>
+    <string name="outdated">数据已过期</string>
+</resources>

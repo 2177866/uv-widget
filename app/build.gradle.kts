@@ -1,8 +1,8 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Релизная подпись: читается из keystore.properties (не в репозитории).
@@ -14,12 +14,12 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(i
 
 android {
     namespace = "io.uvwidget"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.uvwidget"
         minSdk = 31
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 20100
         versionName = "2.1"
     }
@@ -56,21 +56,27 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
+    // Шкала UV (UvScale) общая для телефона и часов.
+    sourceSets["main"].kotlin.directories += "../shared/src/main/kotlin"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
+// AGP 9: Kotlin встроен в Android-плагин, отдельный kotlin-android не нужен.
+kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.work:work-runtime-ktx:2.10.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    "fullImplementation"("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    "fullImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
     debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
     testImplementation("junit:junit:4.13.2")
+    // Настоящий org.json для юнит-тестов разбора ответа (в android.jar только заглушки).
+    testImplementation("org.json:json:20261213")
 }

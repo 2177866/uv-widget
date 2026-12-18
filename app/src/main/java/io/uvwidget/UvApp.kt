@@ -3,18 +3,29 @@ package io.uvwidget
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.os.StrictMode
+import android.os.strictmode.Violation
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 
 class UvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // В отладочной сборке ловим диск и сеть в главном потоке, утечки Activity и незакрытые ресурсы.
+        // Каждое нарушение пишется в лог с тегом UvStrictMode и пометкой APP, если в стеке есть код приложения,
+        // или LIB, если только библиотеки и система. По этим строкам считает scripts/device-tests.sh.
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
-            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectActivityLeaks().detectLeakedClosableObjects().detectLeakedRegistrationObjects().penaltyLog().build())
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites()
+                .detectNetwork().penaltyListener(mainExecutor, ::report).build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectActivityLeaks().detectLeakedClosableObjects()
+                .detectLeakedRegistrationObjects().penaltyListener(mainExecutor, ::report).build())
         }
         applyTheme(Prefs(this).appTheme)
         Notifier.createChannels(this)
+    }
+
+    private fun report(v: Violation) {
+        val own = v.stackTrace.any { it.className.startsWith("io.uvwidget") && !it.className.startsWith("io.uvwidget.UvApp") }
+        Log.w("UvStrictMode", "${if (own) "APP" else "LIB"} ${v.javaClass.simpleName}", v)
     }
 
     companion object {

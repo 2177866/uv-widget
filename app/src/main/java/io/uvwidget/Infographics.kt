@@ -51,7 +51,7 @@ object Infographics {
         }
         parent.addView(header)
         parent.addView(body)
-        header.post { header.setTextColor(attr(header, M.attr.colorPrimary)) }
+        header.post { header.setTextColor(attr(header, androidx.appcompat.R.attr.colorPrimary)) }
         var filled = false
         header.setOnClickListener {
             if (!filled) { fill(body); filled = true }

@@ -3,28 +3,25 @@ package io.uvwidget
 import android.content.Context
 import androidx.work.*
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 class UvWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        val prefs = Prefs(ctx)
-        val target = UvRepository.target(ctx)
-        if (target == null) {
-            WidgetRenderer.renderMessage(
-                ctx, ctx.getString(if (prefs.useGps) R.string.need_location else R.string.need_city)
-            )
-            return Result.success()
-        }
         return try {
-            val data = UvRepository.fetch(ctx, target)
-            prefs.saveData(data)
-            WidgetRenderer.render(ctx, data, stale = false)
-            Notifier.afterUpdate(ctx, data)
-            WearSync.push(ctx, data)
+            UvUpdater.refresh(ctx)
             Result.success()
-        } catch (e: Exception) {
-            prefs.lastData()?.let { WidgetRenderer.render(ctx, it, stale = true) }
+        } catch (e: CancellationException) {
+            // Задачу отменил WorkManager — это не ошибка загрузки, повторять не нужно.
+            throw e
+        } catch (_: UvUpdater.NoTargetException) {
+            WidgetRenderer.renderMessage(
+                ctx, ctx.getString(if (Prefs(ctx).useGps) R.string.need_location else R.string.need_city)
+            )
+            Result.success()
+        } catch (_: Exception) {
+            // Виджет уже перерисован с ⚠ внутри UvUpdater.
             if (runAttemptCount < 3) Result.retry() else Result.success()
         }
     }

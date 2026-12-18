@@ -70,12 +70,17 @@ adb shell cmd uimode night no
 # ---------- Геолокация (LocationManager, без Google Play Services) ----------
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
 adb shell settings put secure location_mode 3
-adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1
+# Настройки правим при остановленном приложении, иначе оно перезапишет файл значением из памяти.
+adb shell am force-stop $PKG
 adb shell "run-as $PKG sed -i 's/name=\"use_gps\" value=\"false\"/name=\"use_gps\" value=\"true\"/' shared_prefs/uv.xml"
-adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1; sleep 3
-start .MainActivity; sleep 5; adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1; sleep 20
+# Данные только что загружены — без сброса времени экран не пойдёт в сеть (кеш на 10 минут).
+adb shell "run-as $PKG sed -i 's/name=\"time\" value=\"[0-9]*\"/name=\"time\" value=\"0\"/' shared_prefs/uv.xml"
+start .MainActivity
+# getCurrentLocation ждёт новую точку после запроса: подаём её несколько раз, пока приложение ждёт (Сидней).
+for i in $(seq 1 8); do adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1; sleep 3; done
 shot qa-gps
 adb shell "run-as $PKG cat shared_prefs/uv.xml" | grep -E 'name="(lat|lon)"' > "$OUT/gps.txt"
+adb shell dumpsys location | grep -iE "last location|provider \[|enabled" | head -20 > "$OUT/gps-dumpsys.txt"
 
 # ---------- Утечки: повороты экрана и переходы, затем анализ кучи ----------
 adb shell settings put system accelerometer_rotation 0
@@ -96,13 +101,18 @@ adb logcat -d -b crash > "$OUT/crash.txt"
 # ---------- Итог ----------
 CRASH=$(grep -c "FATAL EXCEPTION" "$OUT/crash.txt")
 MONKEY=$(grep -c "Monkey finished" "$OUT/monkey.txt")
-LEAKS=$(grep -oE "[0-9]+ APPLICATION LEAKS" "$OUT/logcat.txt" | tail -1)
-STRICT=$(grep -A3 "StrictMode policy violation" "$OUT/logcat.txt" | grep -c "at io\.uvwidget\.")
+LEAKS=$(grep -oE "[0-9]+ APPLICATION LEAKS" "$OUT/logcat.txt" | tail -1 | grep -oE "^[0-9]+")
+LEAKS=${LEAKS:-0}
+# UvApp пишет каждое нарушение StrictMode с тегом UvStrictMode: APP — в стеке есть код приложения.
+STRICT_APP=$(grep -c "UvStrictMode: APP" "$OUT/logcat.txt")
+STRICT_LIB=$(grep -c "UvStrictMode: LIB" "$OUT/logcat.txt")
+grep -A12 "UvStrictMode: APP" "$OUT/logcat.txt" > "$OUT/strictmode.txt"
 {
   echo "crashes: $CRASH"
   echo "monkey finished: $MONKEY"
-  echo "leakcanary: ${LEAKS:-no report}"
-  echo "strictmode violations in app code: $STRICT"
-  echo "gps: $(tr '\n' ' ' < "$OUT/gps.txt")"
+  echo "leakcanary application leaks: $LEAKS"
+  echo "strictmode violations: app code $STRICT_APP, libraries/system $STRICT_LIB (details: strictmode.txt)"
+  echo "gps (expect Sydney, lat -33.86): $(grep -q 'name="lat">-33.8' "$OUT/gps.txt" && echo ok || echo FAILED) $(tr '\n' ' ' < "$OUT/gps.txt")"
 } | tee "$OUT/summary.txt"
-[ "$CRASH" = 0 ] && [ "$MONKEY" = 1 ]
+# Провал: падение, незавершённый Monkey или утечка памяти. StrictMode — предупреждение в отчёте.
+[ "$CRASH" = 0 ] && [ "$MONKEY" = 1 ] && [ "$LEAKS" = 0 ]

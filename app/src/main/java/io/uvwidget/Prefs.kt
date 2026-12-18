@@ -13,7 +13,8 @@ data class City(val name: String, val region: String?, val countryCode: String, 
 }
 
 class Prefs(context: Context) {
-    private val sp = context.getSharedPreferences("uv", Context.MODE_PRIVATE)
+    // Через applicationContext файл настроек открывается один раз на процесс, а не в каждой Activity.
+    private val sp = context.applicationContext.getSharedPreferences("uv", Context.MODE_PRIVATE)
 
     // --- Данные и место ---
     var intervalMinutes by long("interval", DEFAULT_INTERVAL)
@@ -37,6 +38,8 @@ class Prefs(context: Context) {
     var showPlace by bool("show_place", true)
     var showTime by bool("show_time", true)
     var fahrenheit by bool("fahrenheit", false)
+    /** UV при ясном небе (без учёта облаков) — худший случай для дня. */
+    var clearSky by bool("clear_sky", false)
     /** Тема самого приложения: 0 — системная, 1 — светлая, 2 — тёмная. */
     var appTheme by int("app_theme", 0)
 
@@ -72,8 +75,13 @@ class Prefs(context: Context) {
                 .apply()
         }
 
-    fun saveLocation(lat: Double, lon: Double) =
-        sp.edit().putString("lat", lat.toString()).putString("lon", lon.toString()).apply()
+    fun saveLocation(lat: Double, lon: Double) = sp.edit()
+        .putString("lat", lat.toString()).putString("lon", lon.toString())
+        .putLong("loc_time", System.currentTimeMillis()).apply()
+
+    /** Последняя точка, если ей меньше maxAgeMs: UV меняется на десятки километров, GPS дёргать незачем. */
+    fun recentLocation(maxAgeMs: Long): Pair<Double, Double>? =
+        lastLocation()?.takeIf { System.currentTimeMillis() - sp.getLong("loc_time", 0) < maxAgeMs }
 
     fun lastLocation(): Pair<Double, Double>? {
         val lat = sp.getString("lat", null)?.toDoubleOrNull() ?: return null
@@ -90,6 +98,7 @@ class Prefs(context: Context) {
         .putInt("cur_hour", d.currentHour)
         .putString("temp", d.temp?.toString())
         .putString("hourly_temp", d.hourlyTemp.joinToString(","))
+        .putInt("utc_offset", d.utcOffsetSec)
         .apply()
 
     fun lastData(): UvData? {
@@ -103,17 +112,41 @@ class Prefs(context: Context) {
             sp.getInt("cur_hour", 12),
             sp.getString("temp", null)?.toDoubleOrNull(),
             sp.getString("hourly_temp", "")!!.split(",").mapNotNull { it.toDoubleOrNull() },
+            sp.getInt("utc_offset", systemOffsetSec()),
         )
     }
 
+    /** Последняя загрузка не удалась — на виджете показываем ⚠ у времени. */
+    var fetchFailed by bool("fetch_failed", false)
+
+    /** Данные устарели: загрузка не удалась или им больше 2 часов (при редком обновлении — интервал + 30 мин). */
+    fun isStale(d: UvData, now: Long = System.currentTimeMillis()) =
+        fetchFailed || now - d.updatedAt > maxOf(120L, intervalMinutes + 30) * 60_000
+
+    /** Недельный прогноз — исходный ответ Open-Meteo, чтобы показать его без сети. */
+    var weekJson by stringOrNull("week_json")
+
+    /** Название места из кеша, если координаты сдвинулись меньше чем на radiusM. */
+    fun cachedPlace(lat: Double, lon: Double, radiusM: Float): String? {
+        val name = sp.getString("geo_name", null) ?: return null
+        val cLat = sp.getString("geo_lat", null)?.toDoubleOrNull() ?: return null
+        val cLon = sp.getString("geo_lon", null)?.toDoubleOrNull() ?: return null
+        val d = FloatArray(1)
+        android.location.Location.distanceBetween(lat, lon, cLat, cLon, d)
+        return name.takeIf { d[0] < radiusM }
+    }
+
+    fun cachePlace(lat: Double, lon: Double, name: String) = sp.edit()
+        .putString("geo_lat", lat.toString()).putString("geo_lon", lon.toString()).putString("geo_name", name)
+        .apply()
+
     // Делегаты, чтобы не писать get/set для каждой настройки.
-    private fun bool(key: String, def: Boolean) = pref(key, { getBoolean(key, def) }, { putBoolean(key, it) })
-    private fun int(key: String, def: Int) = pref(key, { getInt(key, def) }, { putInt(key, it) })
-    private fun long(key: String, def: Long) = pref(key, { getLong(key, def) }, { putLong(key, it) })
-    private fun stringOrNull(key: String) = pref<String?>(key, { getString(key, null) }, { putString(key, it) })
+    private fun bool(key: String, def: Boolean) = pref({ getBoolean(key, def) }, { putBoolean(key, it) })
+    private fun int(key: String, def: Int) = pref({ getInt(key, def) }, { putInt(key, it) })
+    private fun long(key: String, def: Long) = pref({ getLong(key, def) }, { putLong(key, it) })
+    private fun stringOrNull(key: String) = pref<String?>({ getString(key, null) }, { putString(key, it) })
 
     private fun <T> pref(
-        @Suppress("UNUSED_PARAMETER") key: String,
         get: SharedPreferences.() -> T,
         put: SharedPreferences.Editor.(T) -> Unit,
     ) = object : ReadWriteProperty<Any?, T> {

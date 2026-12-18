@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="level_low">Bajo</string>
+    <string name="level_moderate">Moderado</string>
+    <string name="level_high">Alto</string>
+    <string name="level_very_high">Muy alto</string>
+    <string name="level_extreme">Extremo</string>
+    <string name="window_fmt">protección %1$d–%2$d</string>
+    <string name="window_none">no hace falta protección</string>
+    <string name="max_fmt">máx %d</string>
+    <string name="burn_fmt">quemadura ~%s</string>
+    <string name="min_fmt">%d min</string>
+    <string name="hour_fmt">%d h</string>
+    <string name="hour_min_fmt">%1$d h %2$d min</string>
+    <string name="uv_index">Índice UV</string>
+    <string name="app_name">Índice UV</string>
+    <string name="open_app">Abre la app</string>
+    <string name="on_phone">en el teléfono</string>
+    <string name="outdated">Datos desactualizados</string>
+</resources>

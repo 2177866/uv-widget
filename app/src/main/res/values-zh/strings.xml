@@ -158,4 +158,7 @@
         <item>V — 棕色，极少晒伤</item>
         <item>VI — 深色，从不晒伤</item>
     </string-array>
+    <string name="show_clear_sky">晴空紫外线（不计云层）</string>
+    <string name="clear_sky_mark">晴空</string>
+    <string name="no_network">无网络连接</string>
 </resources>

@@ -163,6 +163,8 @@ class SettingsActivity : AppCompatActivity() {
         switch(R.id.sw_burn, prefs.showBurn) { prefs.showBurn = it; widgetChanged() }
         switch(R.id.sw_temp, prefs.showTemp) { prefs.showTemp = it; widgetChanged(); Notifier.updateStatus(this) }
         switch(R.id.sw_chart_temp, prefs.chartTemp) { prefs.chartTemp = it; widgetChanged() }
+        // Другой источник значений — данные надо загрузить заново.
+        switch(R.id.sw_clear_sky, prefs.clearSky) { prefs.clearSky = it; refetch() }
         switch(R.id.sw_max, prefs.showMax) { prefs.showMax = it; widgetChanged() }
         switch(R.id.sw_place, prefs.showPlace) { prefs.showPlace = it; widgetChanged() }
         switch(R.id.sw_time, prefs.showTime) { prefs.showTime = it; widgetChanged() }
@@ -274,12 +276,8 @@ class SettingsActivity : AppCompatActivity() {
     /** Заново загрузить данные (сменилось место или единицы) и обновить виджет. */
     private fun refetch() {
         lifecycleScope.launch {
-            val t = UvRepository.target(this@SettingsActivity) ?: return@launch
-            runCatching { UvRepository.fetch(this@SettingsActivity, t) }.onSuccess { d ->
-                prefs.saveData(d)
-                WidgetRenderer.render(this@SettingsActivity, d, stale = false)
-                WearSync.push(this@SettingsActivity, d)
-                Notifier.updateStatus(this@SettingsActivity, d)
+            // Тот же путь, что у фоновой задачи: после смены города сработают и оповещения о пороге.
+            runCatching { UvUpdater.refresh(this@SettingsActivity) }.onSuccess {
                 updatePreview(); refreshPersonalUi()
             }
         }
@@ -339,7 +337,7 @@ class SettingsActivity : AppCompatActivity() {
             val card = list.getChildAt(i) as MaterialCardView
             card.isChecked = card.tag == prefs.skinType
             card.strokeColor = MaterialColors.getColor(card,
-                if (card.isChecked) com.google.android.material.R.attr.colorPrimary
+                if (card.isChecked) androidx.appcompat.R.attr.colorPrimary
                 else com.google.android.material.R.attr.colorOutlineVariant)
             card.strokeWidth = dp(if (card.isChecked) 2 else 1)
         }

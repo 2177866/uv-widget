@@ -177,4 +177,7 @@
     <string name="now_label">now</string>
     <string name="spf_off">None</string>
     <string name="attribution" translatable="false">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="show_clear_sky">UV for a clear sky (ignore clouds)</string>
+    <string name="clear_sky_mark">clear sky</string>
+    <string name="no_network">No connection</string>
 </resources>

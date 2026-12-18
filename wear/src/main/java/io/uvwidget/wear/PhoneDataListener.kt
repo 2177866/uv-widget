@@ -17,9 +17,9 @@ class PhoneDataListener : WearableListenerService() {
                 .putFloat("max", m.getDouble("max").toFloat())
                 .putString("place", m.getString("place"))
                 .putLong("time", m.getLong("time"))
-                .putString("window", m.getString("window"))
-                .putString("burn", m.getString("burn"))
-                .putString("label", m.getString("label"))
+                .putInt("win_from", m.getInt("win_from", -1))
+                .putInt("win_to", m.getInt("win_to", -1))
+                .putInt("burn_min", m.getInt("burn_min", -1))
                 .apply()
         }
         TileService.getUpdater(this).requestUpdate(UvTileService::class.java)

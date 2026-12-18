@@ -123,6 +123,7 @@
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_burn" style="@style/SwitchRow" android:text="@string/show_burn" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_temp" style="@style/SwitchRow" android:text="@string/show_temp" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_chart_temp" style="@style/SwitchRow" android:text="@string/show_chart_temp" />
+                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_clear_sky" style="@style/SwitchRow" android:text="@string/show_clear_sky" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_max" style="@style/SwitchRow" android:text="@string/show_max" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_place" style="@style/SwitchRow" android:text="@string/show_place" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw_time" style="@style/SwitchRow" android:text="@string/show_time" />

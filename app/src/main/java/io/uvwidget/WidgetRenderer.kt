@@ -5,7 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
+import android.graphics.drawable.Icon
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Date
@@ -16,9 +16,11 @@ object WidgetRenderer {
     private val TEXT_IDS = intArrayOf(R.id.uv_level, R.id.uv_advice, R.id.uv_burn)
     private val TEXT2_IDS = intArrayOf(R.id.uv_max, R.id.uv_place)
 
-    fun render(ctx: Context, d: UvData, stale: Boolean) {
-        val chart = Prefs(ctx).showChart
-        push(ctx) { v, wDp, hDp -> fill(ctx, v, d, stale, chart, wDp, hDp) }
+    /** Отметка ⚠ берётся из настроек: последняя загрузка не удалась или данные старые. */
+    fun render(ctx: Context, d: UvData, updating: Boolean = false) {
+        val p = Prefs(ctx)
+        val stale = p.isStale(d)
+        push(ctx) { v, wDp, hDp -> fill(ctx, v, d, stale, p.showChart, wDp, hDp, updating) }
     }
 
     /** Готовые RemoteViews заданного размера (превью в настройках и debug-экран). */
@@ -44,39 +46,40 @@ object WidgetRenderer {
         v.setColorInt(R.id.refresh, "setColorFilter", day.third, night.third)
     }
 
-    /** Цвет текста для графика (рисуется картинкой, поэтому определяем режим сейчас). */
-    private fun chartTextColor(ctx: Context): Int {
-        val dark = when (Prefs(ctx).widgetTheme) {
-            1 -> false
-            2 -> true
-            else -> (ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        }
-        return ctx.getColor(if (dark) R.color.wd_text else R.color.wl_text)
-    }
 
-    private fun fill(ctx: Context, v: RemoteViews, d: UvData, stale: Boolean, chart: Boolean, wDp: Int, hDp: Int) {
+    private fun fill(
+        ctx: Context, v: RemoteViews, d: UvData, stale: Boolean, chart: Boolean, wDp: Int, hDp: Int,
+        updating: Boolean = false,
+    ) {
         val p = Prefs(ctx)
         applyTheme(ctx, v)
-        val (label, color) = Sun.level(ctx, d.uv)
-        val time = android.text.format.DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))
-        val stamp = (time + if (stale) " ⚠" else "").takeIf { p.showTime }
+        val uv = d.uvNow()
+        val (label, color) = Sun.level(ctx, uv)
+        // Данные не за сегодня (по времени места) — показываем дату, а не только время.
+        val fetchedDay = java.time.Instant.ofEpochMilli(d.updatedAt).atOffset(d.zone).toLocalDate()
+        val time = if (fetchedDay == d.localNow().toLocalDate())
+            android.text.format.DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))
+        else android.text.format.DateFormat.getMediumDateFormat(ctx).format(Date(d.updatedAt)) + " " +
+            android.text.format.DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))
+        // ☀ — показан UV при ясном небе, ⚠ — данные устарели.
+        val stamp = (time + (if (p.clearSky) " ☀" else "") + (if (stale) " ⚠" else "") + if (updating) " ↻" else "")
+            .takeIf { p.showTime || updating }
         val window = Sun.windowText(ctx, d.hourly).takeIf { p.showWindow && d.hourly.isNotEmpty() }
         val max = d.uvMaxToday?.let { ctx.getString(R.string.max_fmt, it.roundToInt()) }?.takeIf { p.showMax }
-        val burn = Sun.burnMinutes(d.uv, p.skinType)
+        val burn = Sun.burnMinutes(uv, p.skinType)
             ?.let { ctx.getString(R.string.burn_fmt, Sun.formatMinutes(ctx, it)) }?.takeIf { p.showBurn }
         val temp = Sun.temp(d.temp)?.takeIf { p.showTemp }
         val place = d.place?.takeIf { p.showPlace }
         val narrow = wDp < 220
 
-        v.setTextViewText(R.id.uv_value, d.uv.roundToInt().toString())
+        v.setTextViewText(R.id.uv_value, uv.roundToInt().toString())
         v.setInt(R.id.circle, "setColorFilter", color)
 
         // Значки защиты: в узком виджете — только эмодзи, в широком — с подписями.
         val advice = when {
             !p.showIcons -> null
-            chart && wDp >= 300 -> Sun.adviceText(ctx, d.uv)
-            else -> Sun.adviceEmoji(d.uv)
+            chart && wDp >= 300 -> Sun.adviceText(ctx, uv)
+            else -> Sun.adviceEmoji(uv)
         }
         v.setTextViewText(R.id.uv_advice, advice ?: "")
         v.setViewVisibility(R.id.uv_advice, if (advice != null) View.VISIBLE else View.GONE)
@@ -125,12 +128,19 @@ object WidgetRenderer {
             val chartHDp = (hDp - header).coerceAtLeast(40)
             // Узкий виджет (2×2) — 4 ближайших часа, шире — сколько влезет (весь день, если помещается).
             val maxBars = if (narrow) 4 else ((wDp - 16) / 24).coerceIn(4, 24)
-            val bmp = ChartRenderer.draw(
-                d.hourly, d.currentHour, maxBars, (wDp - 16) * 3, chartHDp * 3,
-                textColor = chartTextColor(ctx),
-                temps = d.hourlyTemp.takeIf { p.chartTemp && it.size >= 24 },
+            val temps = d.hourlyTemp.takeIf { p.chartTemp && it.size >= 24 }
+            fun chartFor(text: Int) = ChartRenderer.draw(
+                d.hourly, d.hourNow(), maxBars, (wDp - 16) * 3, chartHDp * 3, textColor = text, temps = temps,
             )
-            v.setImageViewBitmap(R.id.chart, bmp)
+            val light = ctx.getColor(R.color.wl_text)
+            val dark = ctx.getColor(R.color.wd_text)
+            when (p.widgetTheme) {
+                1 -> v.setImageViewBitmap(R.id.chart, chartFor(light))
+                2 -> v.setImageViewBitmap(R.id.chart, chartFor(dark))
+                // Системная тема: два варианта картинки, лаунчер сам выберет нужный при смене дня/ночи.
+                else -> v.setIcon(R.id.chart, "setImageIcon",
+                    Icon.createWithBitmap(chartFor(light)), Icon.createWithBitmap(chartFor(dark)))
+            }
             v.setViewVisibility(R.id.chart, View.VISIBLE)
         } else {
             v.setViewVisibility(R.id.chart, View.GONE)
@@ -153,7 +163,7 @@ object WidgetRenderer {
 
     /** Перерисовать из кеша (после изменения размера или настроек). */
     fun renderCached(ctx: Context) {
-        Prefs(ctx).lastData()?.let { render(ctx, it, stale = false) }
+        Prefs(ctx).lastData()?.let { render(ctx, it) }
     }
 
     private fun push(ctx: Context, fill: (RemoteViews, Int, Int) -> Unit) {

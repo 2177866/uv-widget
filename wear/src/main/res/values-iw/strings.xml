@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="level_low">נמוך</string>
+    <string name="level_moderate">בינוני</string>
+    <string name="level_high">גבוה</string>
+    <string name="level_very_high">גבוה מאוד</string>
+    <string name="level_extreme">קיצוני</string>
+    <string name="window_fmt">הגנה %1$d–%2$d</string>
+    <string name="window_none">אין צורך בהגנה</string>
+    <string name="max_fmt">מקס׳ %d</string>
+    <string name="burn_fmt">כוויה ~%s</string>
+    <string name="min_fmt">%d דק׳</string>
+    <string name="hour_fmt">%d ש׳</string>
+    <string name="hour_min_fmt">%1$d ש׳ %2$d דק׳</string>
+    <string name="uv_index">מדד UV</string>
+    <string name="app_name">מדד UV</string>
+    <string name="open_app">פתחו את האפליקציה</string>
+    <string name="on_phone">בטלפון</string>
+    <string name="outdated">הנתונים לא עדכניים</string>
+</resources>

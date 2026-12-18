@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="level_low">Низкий</string>
+    <string name="level_moderate">Умеренный</string>
+    <string name="level_high">Высокий</string>
+    <string name="level_very_high">Очень высокий</string>
+    <string name="level_extreme">Экстремальный</string>
+    <string name="window_fmt">защита %1$d–%2$d</string>
+    <string name="window_none">защита не нужна</string>
+    <string name="max_fmt">макс %d</string>
+    <string name="burn_fmt">ожог ~%s</string>
+    <string name="min_fmt">%d мин</string>
+    <string name="hour_fmt">%d ч</string>
+    <string name="hour_min_fmt">%1$d ч %2$d мин</string>
+    <string name="uv_index">UV-индекс</string>
+    <string name="app_name">UV-индекс</string>
+    <string name="open_app">Откройте приложение</string>
+    <string name="on_phone">на телефоне</string>
+    <string name="outdated">Данные устарели</string>
+</resources>

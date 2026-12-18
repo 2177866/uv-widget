@@ -158,4 +158,7 @@
     <string name="tile_reapply_sub">y tras nadar</string>
     <string name="now_label">ahora</string>
     <string name="spf_off">Sin</string>
+    <string name="show_clear_sky">UV con cielo despejado (sin nubes)</string>
+    <string name="clear_sky_mark">cielo despejado</string>
+    <string name="no_network">Sin conexión</string>
 </resources>

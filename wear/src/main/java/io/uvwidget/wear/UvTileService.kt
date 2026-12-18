@@ -19,6 +19,7 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import java.text.DateFormat
 import java.util.Date
+import io.uvwidget.UvScale
 import kotlin.math.roundToInt
 
 /** Плитка: UV в цветном круге, уровень, окно защиты, время до ожога и время обновления. */
@@ -49,17 +50,29 @@ class UvTileService : TileService() {
         if (!sp.contains("uv")) {
             return Column.Builder()
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .addContent(text("UV-индекс", 16f, WHITE, bold = true))
-                .addContent(text("Откройте приложение", 13f, GRAY))
-                .addContent(text("на телефоне", 13f, GRAY))
+                .addContent(text(getString(R.string.uv_index), 16f, WHITE, bold = true))
+                .addContent(text(getString(R.string.open_app), 13f, GRAY))
+                .addContent(text(getString(R.string.on_phone), 13f, GRAY))
                 .build()
         }
         val uv = sp.getFloat("uv", 0f).toDouble()
-        val (fallback, color) = level(uv)
-        // Подпись уровня приходит с телефона на выбранном там языке.
-        val label = sp.getString("label", null)?.ifBlank { null } ?: fallback
-        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(sp.getLong("time", 0)))
-        val burn = sp.getString("burn", "").orEmpty()
+        val updated = sp.getLong("time", 0)
+        val age = System.currentTimeMillis() - updated
+        // Телефон давно не присылал данные — не выдаём старый UV за текущий.
+        val outdated = age > OUTDATED_MS
+        val color = if (outdated) GRAY else UvScale.color(uv)
+        val label = if (outdated) getString(R.string.outdated) else getString(levelName(UvScale.level(uv)))
+        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(updated)) + if (age > STALE_MS) " ⚠" else ""
+
+        val from = sp.getInt("win_from", -1)
+        val to = sp.getInt("win_to", -1)
+        val max = sp.getFloat("max", -1f)
+        val window = listOfNotNull(
+            if (from >= 0) getString(R.string.window_fmt, from, to) else getString(R.string.window_none),
+            max.takeIf { it >= 0 }?.let { getString(R.string.max_fmt, it.roundToInt()) },
+        ).joinToString(" · ")
+        val burn = sp.getInt("burn_min", -1).takeIf { it > 0 }
+            ?.let { getString(R.string.burn_fmt, minutes(it)) }
 
         val circle = Box.Builder()
             .setWidth(dp(60f)).setHeight(dp(60f))
@@ -81,11 +94,27 @@ class UvTileService : TileService() {
             .addContent(circle)
             .addContent(Spacer.Builder().setHeight(dp(4f)).build())
             .addContent(text(label, 15f, WHITE, bold = true))
-            .addContent(text(sp.getString("window", "").orEmpty(), 13f, WHITE))
-        if (burn.isNotEmpty()) col.addContent(text(burn, 13f, WHITE))
+        if (!outdated) {
+            col.addContent(text(window, 13f, WHITE))
+            if (burn != null) col.addContent(text(burn, 13f, WHITE))
+        }
         col.addContent(text(listOf(sp.getString("place", "").orEmpty(), time)
             .filter { it.isNotEmpty() }.joinToString(" · "), 11f, GRAY))
         return col.build()
+    }
+
+    private fun levelName(l: UvScale.Level) = when (l) {
+        UvScale.Level.LOW -> R.string.level_low
+        UvScale.Level.MODERATE -> R.string.level_moderate
+        UvScale.Level.HIGH -> R.string.level_high
+        UvScale.Level.VERY_HIGH -> R.string.level_very_high
+        UvScale.Level.EXTREME -> R.string.level_extreme
+    }
+
+    private fun minutes(min: Int) = when {
+        min < 60 -> getString(R.string.min_fmt, min)
+        min % 60 == 0 -> getString(R.string.hour_fmt, min / 60)
+        else -> getString(R.string.hour_min_fmt, min / 60, min % 60)
     }
 
     private fun text(s: String, size: Float, color: Int, bold: Boolean = false) =
@@ -104,17 +133,11 @@ class UvTileService : TileService() {
             )
             .build()
 
-    /** Шкала ВОЗ — те же цвета, что на телефоне. */
-    private fun level(uv: Double): Pair<String, Int> = when {
-        uv < 3 -> "Низкий" to 0xFF4CAF50.toInt()
-        uv < 6 -> "Умеренный" to 0xFFFDD835.toInt()
-        uv < 8 -> "Высокий" to 0xFFFB8C00.toInt()
-        uv < 11 -> "Очень высокий" to 0xFFE53935.toInt()
-        else -> "Экстремальный" to 0xFF8E24AA.toInt()
-    }
-
     companion object {
         private const val RES_VERSION = "1"
+        /** Старше 2 часов — значок ⚠, старше 6 часов — UV не показываем как текущий. */
+        private const val STALE_MS = 2 * 60 * 60 * 1000L
+        private const val OUTDATED_MS = 6 * 60 * 60 * 1000L
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val GRAY = 0xFFAAAAAA.toInt()
         private const val BLACK = 0xFF000000.toInt()

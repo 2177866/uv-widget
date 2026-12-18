@@ -158,4 +158,7 @@
     <string name="tile_reapply_sub">et après la baignade</string>
     <string name="now_label">maintenant</string>
     <string name="spf_off">Sans</string>
+    <string name="show_clear_sky">UV par ciel dégagé (sans nuages)</string>
+    <string name="clear_sky_mark">ciel dégagé</string>
+    <string name="no_network">Pas de connexion</string>
 </resources>

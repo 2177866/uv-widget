@@ -10,21 +10,19 @@ object Sun {
     private val MED = mapOf(1 to 200.0, 2 to 250.0, 3 to 300.0, 4 to 450.0, 5 to 600.0, 6 to 1000.0)
 
     /** Уровень по шкале ВОЗ: подпись и цвет. */
-    fun level(ctx: Context, uv: Double): Pair<String, Int> = when {
-        uv < 3 -> ctx.getString(R.string.level_low) to 0xFF4CAF50.toInt()
-        uv < 6 -> ctx.getString(R.string.level_moderate) to 0xFFFDD835.toInt()
-        uv < 8 -> ctx.getString(R.string.level_high) to 0xFFFB8C00.toInt()
-        uv < 11 -> ctx.getString(R.string.level_very_high) to 0xFFE53935.toInt()
-        else -> ctx.getString(R.string.level_extreme) to 0xFF8E24AA.toInt()
+    fun level(ctx: Context, uv: Double): Pair<String, Int> {
+        val l = UvScale.level(uv)
+        val name = when (l) {
+            UvScale.Level.LOW -> R.string.level_low
+            UvScale.Level.MODERATE -> R.string.level_moderate
+            UvScale.Level.HIGH -> R.string.level_high
+            UvScale.Level.VERY_HIGH -> R.string.level_very_high
+            UvScale.Level.EXTREME -> R.string.level_extreme
+        }
+        return ctx.getString(name) to l.color
     }
 
-    fun color(uv: Double): Int = when {
-        uv < 3 -> 0xFF4CAF50.toInt()
-        uv < 6 -> 0xFFFDD835.toInt()
-        uv < 8 -> 0xFFFB8C00.toInt()
-        uv < 11 -> 0xFFE53935.toInt()
-        else -> 0xFF8E24AA.toInt()
-    }
+    fun color(uv: Double): Int = UvScale.color(uv)
 
     data class Advice(val emoji: String, val label: Int)
 

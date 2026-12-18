@@ -1,8 +1,20 @@
+# Обновления приходят раз в неделю одним PR на экосистему, а не десятком отдельных.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
     schedule: { interval: weekly }
+    groups:
+      # Плагины сборки (AGP, Kotlin) обновляются вместе с библиотеками: новые библиотеки часто требуют новый AGP.
+      all-gradle:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      major:
+        patterns: ["*"]
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]

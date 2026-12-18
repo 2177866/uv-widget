@@ -167,4 +167,7 @@
     <string name="tile_reapply_sub">и после купания</string>
     <string name="now_label">сейчас</string>
     <string name="spf_off">Нет</string>
+    <string name="show_clear_sky">UV при ясном небе (без учёта облаков)</string>
+    <string name="clear_sky_mark">ясное небо</string>
+    <string name="no_network">Нет сети</string>
 </resources>

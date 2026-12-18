@@ -1,3 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">UV-индекс</string>
+    <string name="level_low">Low</string>
+    <string name="level_moderate">Moderate</string>
+    <string name="level_high">High</string>
+    <string name="level_very_high">Very high</string>
+    <string name="level_extreme">Extreme</string>
+    <string name="window_fmt">protection %1$d–%2$d</string>
+    <string name="window_none">no protection needed</string>
+    <string name="max_fmt">max %d</string>
+    <string name="burn_fmt">burn ~%s</string>
+    <string name="min_fmt">%d min</string>
+    <string name="hour_fmt">%d h</string>
+    <string name="hour_min_fmt">%1$d h %2$d min</string>
+    <string name="uv_index">UV index</string>
+    <string name="app_name">UV Index</string>
+    <string name="open_app">Open the app</string>
+    <string name="on_phone">on your phone</string>
+    <string name="outdated">Data is out of date</string>
 </resources>

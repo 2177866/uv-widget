@@ -1,26 +1,39 @@
-# Security and quality report — v2.1
+# Security and quality report — v2.1 (pre-release)
 
-Date: 2026-12-18. APKs: `uv-index-foss-2.1.apk` (FOSS) and `uv-index-2.1.apk` (with Wear OS sync), release builds with R8.
+Date: 2026-12-18. **Source of the numbers:** local builds of the `main` branch in a separate WSL distro, not a tagged release
+(tag v2.1 does not exist yet). From v2.1 on, the same checks run in GitHub Actions before every release:
+the release is published only if the emulator run and the MobSF scan pass (see [release.yml](../.github/workflows/release.yml));
+the reports of that run are attached to it as artifacts.
 
 ## Summary
 
 | Check | Tool | Result |
 |---|---|---|
-| Static analysis of the APK | MobSF | FOSS 71/100, full 69/100; **0 high**, warnings only in libraries (see below) |
+| Static analysis of the APK | MobSF v4 (local build of commit b49d331 + backup fix) | FOSS 71/100, full 69/100; **0 high**, warnings only in libraries (see below) |
 | Trackers | MobSF (432 known trackers) | **0** |
-| Proprietary code in FOSS build | apkanalyzer | **0** Google Play Services classes |
-| Code scanning | GitHub CodeQL (`security-and-quality`) | on every commit |
-| Lint | Android Lint | 0 errors, 54 warnings (style, unused resources) |
-| Unit tests | JUnit | 5/5 passed |
-| Random UI events | Monkey, 5,000 events, seed 42 | 0 crashes, 0 ANR |
-| Main-thread disk/network | StrictMode | 0 violations in app code |
-| Memory leaks | LeakCanary after 5 rotations + screen changes | no retained objects reported |
+| Proprietary code in FOSS build | APK class scan | **0** Google Play Services classes |
+| Code scanning | GitHub CodeQL (`security-and-quality`) | on every commit; results in the Security tab |
+| Lint | Android Lint | 0 errors, 58 warnings (style, unused resources) |
+| Unit tests | JUnit | 16/16 passed (UV maths, Open-Meteo parsing, time zones, interpolation, chart window) |
+| Random UI events | Monkey, 5,000 events, seed 42, emulator API 34 | 0 crashes, 0 ANR |
+| Memory leaks | LeakCanary after rotations, screen changes and Monkey | 0 application leaks |
+| Main thread disk/network | StrictMode, every violation logged with its full stack | 24 in app code, all of one kind (below); 0 network |
+| Location without Google libraries | emulator, coordinates set by the test | location received, place name resolved |
+
+### StrictMode: what remains and why
+
+The first honest count (full stacks instead of the first 3 lines) was 118 violations, all disk reads of the settings file
+on the main thread. Opening the settings through the application context removed the per-screen ones.
+The remaining 24 are one read at process start (8 process starts during the run × 3 stack variants):
+the app theme must be known before the first frame is drawn, so this read is intentionally synchronous.
+The file is a few kilobytes. Network access on the main thread: none.
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
 | `INTERNET` | Load UV data from Open-Meteo |
+| `ACCESS_NETWORK_STATE` | Do not start a refresh without a connection; show saved data instead |
 | `ACCESS_COARSE_LOCATION` | Optional: UV for the current location (approximate only, no precise GPS) |
 | `ACCESS_BACKGROUND_LOCATION` | Optional: let the widget refresh location while the app is closed |
 | `POST_NOTIFICATIONS` | Optional: UV alerts and sunscreen reminders |

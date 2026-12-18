@@ -15,7 +15,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Locale
+import android.os.SystemClock
 
 data class UvData(
     val uv: Double,
@@ -29,10 +35,42 @@ data class UvData(
     /** Текущая температура и почасовая на сутки (в выбранных единицах). */
     val temp: Double? = null,
     val hourlyTemp: List<Double> = emptyList(),
-)
+    /** Смещение часового пояса места от UTC (секунды): по нему считаются «сегодня» и текущий час. */
+    val utcOffsetSec: Int = systemOffsetSec(),
+) {
+    val zone: ZoneOffset get() = ZoneOffset.ofTotalSeconds(utcOffsetSec)
+
+    /** Дата и время сейчас — по местному времени места, а не телефона. */
+    fun localNow(now: Instant = Instant.now()): LocalDateTime = now.atOffset(zone).toLocalDateTime()
+
+    /**
+     * UV сейчас. Сразу после загрузки — значение Open-Meteo «на текущие 15 минут».
+     * Позже — линейно между часовыми точками прогноза: 5 в 10:00 и 7 в 11:00 дают 6 в 10:30.
+     */
+    fun uvNow(now: Instant = Instant.now()): Double {
+        if (now.toEpochMilli() - updatedAt < FRESH_MS || hourly.size < 24) return uv
+        val n = now.atOffset(zone)
+        if (n.toLocalDate() != Instant.ofEpochMilli(updatedAt).atOffset(zone).toLocalDate()) return uv
+        val a = hourly[n.hour]
+        val b = hourly.getOrElse(n.hour + 1) { a }
+        return (a + (b - a) * (n.minute / 60.0)).coerceAtLeast(0.0)
+    }
+
+    /** Текущий час места: пока данные за сегодня — по часам, иначе час на момент загрузки. */
+    fun hourNow(now: Instant = Instant.now()): Int {
+        val n = now.atOffset(zone)
+        val fetched = Instant.ofEpochMilli(updatedAt).atOffset(zone)
+        return if (n.toLocalDate() == fetched.toLocalDate()) n.hour else currentHour
+    }
+}
+
+/** Сколько считать значение Open-Meteo «текущим» без пересчёта по прогнозу. */
+private const val FRESH_MS = 15 * 60 * 1000L
+
+fun systemOffsetSec(): Int = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
 
 data class DayForecast(
-    val date: java.time.LocalDate,
+    val date: LocalDate,
     val max: Double,
     val hourly: List<Double>,
     val tempMax: Double?,
@@ -56,6 +94,7 @@ object UvRepository {
     @SuppressLint("MissingPermission")
     private suspend fun gpsLocation(context: Context): Pair<Double, Double>? {
         val prefs = Prefs(context)
+        prefs.recentLocation(LOCATION_CACHE_MS)?.let { return it }
         if (Prefs.hasLocationPermission(context)) {
             val loc = currentLocation(context) ?: lastKnown(context)
             if (loc != null) {
@@ -89,61 +128,86 @@ object UvRepository {
     @SuppressLint("MissingPermission")
     private fun lastKnown(context: Context): Location? {
         val lm = context.getSystemService(LocationManager::class.java) ?: return null
-        return runCatching { lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } }.getOrNull()
+        val now = SystemClock.elapsedRealtimeNanos()
+        return runCatching {
+            lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }
+                // Точка старше суток могла остаться в другом городе — лучше спросить заново.
+                .filter { now - it.elapsedRealtimeNanos < MAX_FIX_AGE_NS }
+                .maxByOrNull { it.elapsedRealtimeNanos }
+        }.getOrNull()
     }
 
     /** Источник: Open-Meteo (бесплатно, без API-ключа). */
     suspend fun fetch(context: Context, t: Target): UvData = withContext(Dispatchers.IO) {
-        val json = JSONObject(
-            get(
-                "https://api.open-meteo.com/v1/forecast" +
-                    "?latitude=%.4f&longitude=%.4f".format(Locale.US, t.lat, t.lon) +
-                    "&current=uv_index,temperature_2m&hourly=uv_index,temperature_2m&daily=uv_index_max" +
-                    "&forecast_days=1&timezone=auto" + unitParam(context)
-            )
+        val body = get(
+            "https://api.open-meteo.com/v1/forecast" +
+                "?latitude=%.4f&longitude=%.4f".format(Locale.US, t.lat, t.lon) +
+                "&current=uv_index,uv_index_clear_sky,temperature_2m" +
+                "&hourly=uv_index,uv_index_clear_sky,temperature_2m&daily=uv_index_max,uv_index_clear_sky_max" +
+                "&forecast_days=1&timezone=auto" + unitParam(context)
         )
-        val current = json.getJSONObject("current")
-        val uv = current.getDouble("uv_index")
-        // "2026-12-18T08:54" -> ближайший час: 9
-        val hm = current.getString("time").substringAfter('T')
-        val h = hm.take(2).toIntOrNull() ?: 12
-        val m = hm.drop(3).take(2).toIntOrNull() ?: 0
-        val curHour = (if (m >= 30) h + 1 else h).coerceAtMost(23)
-        val hArr = json.optJSONObject("hourly")?.optJSONArray("uv_index")
-        val hourly = if (hArr == null) mutableListOf() else
-            (0 until hArr.length()).map { hArr.optDouble(it).let { v -> if (v.isNaN()) 0.0 else v } }.toMutableList()
-        // Выделенный столбец показывает то же значение, что и круг.
-        if (curHour in hourly.indices) hourly[curHour] = uv
-        val max = json.optJSONObject("daily")?.optJSONArray("uv_index_max")?.optDouble(0)
-            ?.takeIf { !it.isNaN() }
-        val temp = current.optDouble("temperature_2m").takeIf { !it.isNaN() }
-        val tArr = json.optJSONObject("hourly")?.optJSONArray("temperature_2m")
-        val hourlyTemp = if (tArr == null) emptyList() else
-            (0 until tArr.length()).map { tArr.optDouble(it).let { v -> if (v.isNaN()) 0.0 else v } }
-        UvData(uv, max, t.place ?: placeName(context, t.lat, t.lon), System.currentTimeMillis(),
-            hourly, curHour, temp, hourlyTemp)
+        parseToday(body, t.place ?: placeName(context, t.lat, t.lon), System.currentTimeMillis(), Prefs(context).clearSky)
     }
+
+    /**
+     * Ответ Open-Meteo на сегодня. Все часы — по местному времени места (timezone=auto).
+     * Текущий час — тот, в котором мы сейчас (в 08:54 это 8). Почасовой прогноз не меняем:
+     * круг показывает измеренное сейчас, столбики — прогноз.
+     * clearSky — брать UV при ясном небе (без облаков) вместо обычного.
+     */
+    internal fun parseToday(body: String, place: String?, now: Long, clearSky: Boolean = false): UvData {
+        val json = JSONObject(body)
+        val uvKey = if (clearSky) "uv_index_clear_sky" else "uv_index"
+        val current = json.getJSONObject("current")
+        val curHour = current.getString("time").substringAfter('T').take(2).toIntOrNull()?.coerceIn(0, 23) ?: 12
+        val hourly = json.optJSONObject("hourly")?.optJSONArray(uvKey).doubles()
+        val max = json.optJSONObject("daily")?.optJSONArray(uvKey + "_max")?.optDouble(0)?.takeIf { !it.isNaN() }
+        val temp = current.optDouble("temperature_2m").takeIf { !it.isNaN() }
+        val hourlyTemp = json.optJSONObject("hourly")?.optJSONArray("temperature_2m").doubles()
+        return UvData(
+            current.getDouble(uvKey), max, place, now, hourly, curHour, temp, hourlyTemp,
+            json.optInt("utc_offset_seconds", systemOffsetSec()),
+        )
+    }
+
+    /** Пустые значения (null) — 0: ночью Open-Meteo иногда не присылает UV. */
+    private fun org.json.JSONArray?.doubles(): List<Double> =
+        if (this == null) emptyList() else (0 until length()).map { optDouble(it).let { v -> if (v.isNaN()) 0.0 else v } }
 
     /** Прогноз на 7 дней: максимум UV и окно защиты по каждому дню. */
     suspend fun fetchWeek(context: Context, t: Target): List<DayForecast> = withContext(Dispatchers.IO) {
-        val json = JSONObject(
-            get(
-                "https://api.open-meteo.com/v1/forecast" +
-                    "?latitude=%.4f&longitude=%.4f".format(Locale.US, t.lat, t.lon) +
-                    "&hourly=uv_index&daily=uv_index_max,temperature_2m_max,temperature_2m_min" +
-                    "&forecast_days=7&timezone=auto" + unitParam(context)
-            )
+        val prefs = Prefs(context)
+        val body = get(
+            "https://api.open-meteo.com/v1/forecast" +
+                "?latitude=%.4f&longitude=%.4f".format(Locale.US, t.lat, t.lon) +
+                "&hourly=uv_index,uv_index_clear_sky" +
+                "&daily=uv_index_max,uv_index_clear_sky_max,temperature_2m_max,temperature_2m_min" +
+                "&forecast_days=7&timezone=auto" + unitParam(context)
         )
+        parseWeek(body, prefs.clearSky).also { prefs.weekJson = body }
+    }
+
+    /** Неделя из кеша (без сети); прошедшие дни отбрасываются. */
+    fun cachedWeek(context: Context, today: LocalDate): List<DayForecast> {
+        val prefs = Prefs(context)
+        val body = prefs.weekJson ?: return emptyList()
+        return runCatching { parseWeek(body, prefs.clearSky).filter { !it.date.isBefore(today) } }
+            .getOrDefault(emptyList())
+    }
+
+    internal fun parseWeek(body: String, clearSky: Boolean = false): List<DayForecast> {
+        val json = JSONObject(body)
+        val uvKey = if (clearSky) "uv_index_clear_sky" else "uv_index"
         val daily = json.getJSONObject("daily")
         val dates = daily.getJSONArray("time")
-        val maxes = daily.getJSONArray("uv_index_max")
+        val maxes = daily.getJSONArray(uvKey + "_max")
         val tMax = daily.optJSONArray("temperature_2m_max")
         val tMin = daily.optJSONArray("temperature_2m_min")
-        val h = json.getJSONObject("hourly").getJSONArray("uv_index")
-        (0 until dates.length()).map { day ->
+        val h = json.getJSONObject("hourly").getJSONArray(uvKey)
+        return (0 until dates.length()).map { day ->
             val hours = (0 until 24).map { i -> h.optDouble(day * 24 + i).let { if (it.isNaN()) 0.0 else it } }
             DayForecast(
-                java.time.LocalDate.parse(dates.getString(day)),
+                LocalDate.parse(dates.getString(day)),
                 maxes.optDouble(day).let { if (it.isNaN()) 0.0 else it },
                 hours,
                 tMax?.optDouble(day)?.takeIf { !it.isNaN() },
@@ -183,10 +247,20 @@ object UvRepository {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun placeName(context: Context, lat: Double, lon: Double): String? = runCatching {
-        Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
-            ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
-    }.getOrNull()
+    private fun placeName(context: Context, lat: Double, lon: Double): String? {
+        val prefs = Prefs(context)
+        prefs.cachedPlace(lat, lon, CACHE_RADIUS_M)?.let { return it }
+        @Suppress("DEPRECATION")
+        val name = runCatching {
+            Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
+                ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+        }.getOrNull()
+        if (name != null) prefs.cachePlace(lat, lon, name)
+        return name
+    }
 
+    /** Точка геолокации считается актуальной 45 минут. */
+    private const val LOCATION_CACHE_MS = 45 * 60 * 1000L
+    private const val MAX_FIX_AGE_NS = 24 * 60 * 60 * 1_000_000_000L
+    private const val CACHE_RADIUS_M = 5_000f
 }

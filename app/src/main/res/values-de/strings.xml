@@ -158,4 +158,7 @@
     <string name="tile_reapply_sub">und nach dem Baden</string>
     <string name="now_label">jetzt</string>
     <string name="spf_off">Kein</string>
+    <string name="show_clear_sky">UV bei klarem Himmel (ohne Wolken)</string>
+    <string name="clear_sky_mark">klarer Himmel</string>
+    <string name="no_network">Keine Verbindung</string>
 </resources>

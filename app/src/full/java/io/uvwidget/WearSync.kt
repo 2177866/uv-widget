@@ -4,23 +4,24 @@ import android.content.Context
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 
-/** Отправляет последние данные на часы (плитка Wear OS). Без часов — просто ничего не происходит. */
+/**
+ * Отправляет последние данные на часы (плитка Wear OS). Без часов — просто ничего не происходит.
+ * Передаются только числа: подписи часы берут из своих ресурсов, на языке часов.
+ */
 object WearSync {
     const val PATH = "/uv"
 
     fun push(ctx: Context, d: UvData) {
-        runCatching {
-            val req = PutDataMapRequest.create(PATH).apply {
-                dataMap.putDouble("uv", d.uv)
-                dataMap.putDouble("max", d.uvMaxToday ?: -1.0)
-                dataMap.putString("place", d.place ?: "")
-                dataMap.putLong("time", d.updatedAt)
-                dataMap.putString("window", Sun.windowText(ctx, d.hourly))
-                dataMap.putString("label", Sun.level(ctx, d.uv).first)
-                val burn = Sun.burnMinutes(d.uv, Prefs(ctx).skinType)
-                dataMap.putString("burn", burn?.let { ctx.getString(R.string.burn_fmt, Sun.formatMinutes(ctx, it)) } ?: "")
-            }.asPutDataRequest().setUrgent()
-            Wearable.getDataClient(ctx).putDataItem(req)
-        }
+        val req = PutDataMapRequest.create(PATH).apply {
+            val window = Sun.protectionWindow(d.hourly)
+            dataMap.putDouble("uv", d.uv)
+            dataMap.putDouble("max", d.uvMaxToday ?: -1.0)
+            dataMap.putString("place", d.place ?: "")
+            dataMap.putLong("time", d.updatedAt)
+            dataMap.putInt("win_from", window?.first ?: -1)
+            dataMap.putInt("win_to", window?.second ?: -1)
+            dataMap.putInt("burn_min", Sun.burnMinutes(d.uv, Prefs(ctx).skinType) ?: -1)
+        }.asPutDataRequest().setUrgent()
+        runCatching { Wearable.getDataClient(ctx).putDataItem(req) }
     }
 }

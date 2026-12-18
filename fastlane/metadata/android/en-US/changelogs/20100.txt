@@ -1,4 +1,9 @@
-• FOSS build without Google Play Services (location via Android's own LocationManager)
-• New app icon with themed (monochrome) variant
-• Weather data attribution to Open-Meteo
-• Smaller APK
+• Option: UV for a clear sky (ignoring clouds)
+• Current UV interpolated between hourly forecasts
+• Chart shows the forecast for the current hour
+• Notifications follow the city's time zone
+• Widget chart follows dark theme; ⚠ mark kept
+• Narrow widget at night shows daylight hours
+• Wear OS tile in 7 languages, flags old data
+• FOSS build without Google Play Services
+• New themed icon, APK 4× smaller

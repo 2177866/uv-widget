@@ -1,10 +1,10 @@
 # Анализ безопасности APK в MobSF (Mobile Security Framework). Отчёты PDF и JSON — в артефактах запуска.
+# Вызывается из release.yml до публикации: найденная уязвимость уровня high останавливает релиз.
 name: MobSF
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  workflow_call:
 
 jobs:
   scan:
@@ -12,17 +12,17 @@ jobs:
     timeout-minutes: 40
     services:
       mobsf:
-        image: opensecurity/mobile-security-framework-mobsf:latest
+        image: opensecurity/mobile-security-framework-mobsf:v4.7.1@sha256:1b45341273da0e3e520a979903b5c75a5814d165e31e3093fe20540ae70dec96
         ports: ["8000:8000"]
         env:
           MOBSF_API_KEY: ci-local-only-key
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # Без ключа подписи release собирается неподписанным — для анализа этого достаточно.
       - run: ./gradlew --no-daemon assembleFossRelease assembleFullRelease
       - name: Сканирование
@@ -41,7 +41,13 @@ jobs:
             echo "### $n" >> "$GITHUB_STEP_SUMMARY"
             jq -r '"- security score: \(.security_score)/100\n- trackers: \(.trackers)\n- high: \(.high | length), warnings: \(.warning | length)"' "mobsf/$n-scorecard.json" >> "$GITHUB_STEP_SUMMARY"
           done
-      - uses: actions/upload-artifact@v4
+          # Порог: ни одной находки уровня high ни в одном APK.
+          HIGH=$(jq -s 'map(.high | length) | add' mobsf/*-scorecard.json)
+          echo "high findings total: $HIGH" >> "$GITHUB_STEP_SUMMARY"
+          echo "HIGH=$HIGH" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobsf-report
           path: mobsf/
+      - name: Порог безопасности
+        run: test "$HIGH" = 0
