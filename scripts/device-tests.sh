@@ -74,7 +74,7 @@ adb shell settings put secure location_mode 3
 adb shell am force-stop $PKG
 adb shell "run-as $PKG sed -i 's/name=\"use_gps\" value=\"false\"/name=\"use_gps\" value=\"true\"/' shared_prefs/uv.xml"
 # Данные только что загружены — без сброса времени экран не пойдёт в сеть (кеш на 10 минут).
-adb shell "run-as $PKG sed -i 's/name=\"time\" value=\"[0-9]*\"/name=\"time\" value=\"0\"/' shared_prefs/uv.xml"
+adb shell "run-as $PKG sed -i 's/name=\"fc_time\" value=\"[0-9]*\"/name=\"fc_time\" value=\"0\"/' shared_prefs/uv.xml"
 start .MainActivity
 # getCurrentLocation ждёт новую точку после запроса: подаём её несколько раз, пока приложение ждёт (Сидней).
 for i in $(seq 1 8); do adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1; sleep 3; done

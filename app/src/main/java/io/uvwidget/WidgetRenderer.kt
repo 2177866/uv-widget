@@ -126,11 +126,12 @@ object WidgetRenderer {
         if (d.hourly.isNotEmpty()) {
             val header = 52 + if (advice != null) 16 else 0
             val chartHDp = (hDp - header).coerceAtLeast(40)
-            // Узкий виджет (2×2) — 4 ближайших часа, шире — сколько влезет (весь день, если помещается).
-            val maxBars = if (narrow) 4 else ((wDp - 16) / 24).coerceIn(4, 24)
+            // Узкий виджет (2×2) — 5 ближайших часов, шире — сколько влезет (весь день, если помещается).
+            val maxBars = if (narrow) 5 else ((wDp - 16) / 14).coerceIn(5, 24)
             val temps = d.hourlyTemp.takeIf { p.chartTemp && it.size >= 24 }
             fun chartFor(text: Int) = ChartRenderer.draw(
-                d.hourly, d.hourNow(), maxBars, (wDp - 16) * 3, chartHDp * 3, textColor = text, temps = temps,
+                d.hourly, d.nowPosition(), d.currentHour, maxBars, (wDp - 16) * 3, chartHDp * 3,
+                textColor = text, temps = temps,
             )
             val light = ctx.getColor(R.color.wl_text)
             val dark = ctx.getColor(R.color.wd_text)

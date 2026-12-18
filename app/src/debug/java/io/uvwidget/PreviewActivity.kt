@@ -31,8 +31,7 @@ class PreviewActivity : AppCompatActivity() {
             val prefs = Prefs(this@PreviewActivity)
             val data = prefs.lastData()
                 ?: UvRepository.target(this@PreviewActivity)
-                    ?.let { runCatching { UvRepository.fetch(this@PreviewActivity, it) }.getOrNull() }
-                    ?.also { prefs.saveData(it) }
+                    ?.let { runCatching { UvRepository.fetch(this@PreviewActivity, it).today }.getOrNull() }
                 ?: return@launch
             // Pixel: 2×2 ≈ 170×170 dp, 3×2 ≈ 260×170, 4×2 ≈ 350×170
             val sizes = if (chart) listOf(170 to 170, 260 to 170, 350 to 170)

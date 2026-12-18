@@ -42,7 +42,9 @@
     <string name="protect_label">Защита</string>
     <string name="burn_label">Ожог без крема</string>
     <string name="max_today_label">Макс. сегодня</string>
-    <string name="error_fmt">Не удалось загрузить данные: %s</string>
+    <string name="error_network">Нет сети. Показаны сохранённые данные.</string>
+    <string name="error_service">Сервис погоды не отвечает. Попробуйте позже.</string>
+    <string name="error_generic">Не удалось загрузить данные. Попробуйте позже.</string>
     <string name="no_target">Разрешите геолокацию или выберите город в настройках</string>
 
     <string name="tab_widget">Виджет</string>
@@ -63,7 +65,8 @@
     <string name="city_not_found">Город не найден</string>
     <string name="choose_from_list">Выберите город из списка</string>
     <string name="searching">Поиск…</string>
-    <string name="search_error_fmt">Ошибка поиска: %s</string>
+    <string name="search_error_network">Для поиска нужен интернет</string>
+    <string name="search_error">Поиск сейчас недоступен</string>
     <string name="sec_display">Отображение</string>
     <string name="view_index">Индекс</string>
     <string name="view_chart">График по часам</string>

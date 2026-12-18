@@ -38,7 +38,9 @@
     <string name="protect_label">防护</string>
     <string name="burn_label">不涂防晒晒伤</string>
     <string name="max_today_label">今日最高</string>
-    <string name="error_fmt">无法加载数据：%s</string>
+    <string name="error_network">无网络连接，显示已保存的数据。</string>
+    <string name="error_service">天气服务无响应，请稍后再试。</string>
+    <string name="error_generic">无法加载数据，请稍后再试。</string>
     <string name="no_target">请允许位置权限或在设置中选择城市</string>
     <string name="tab_widget">小组件</string>
     <string name="tab_personal">个人</string>
@@ -57,7 +59,8 @@
     <string name="city_not_found">未找到城市</string>
     <string name="choose_from_list">请从列表中选择城市</string>
     <string name="searching">搜索中…</string>
-    <string name="search_error_fmt">搜索失败：%s</string>
+    <string name="search_error_network">搜索需要网络连接</string>
+    <string name="search_error">搜索暂时不可用</string>
     <string name="sec_display">显示</string>
     <string name="view_index">指数</string>
     <string name="view_chart">逐小时图表</string>

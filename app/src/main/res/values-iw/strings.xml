@@ -38,7 +38,9 @@
     <string name="protect_label">הגנה</string>
     <string name="burn_label">כוויה בלי קרם</string>
     <string name="max_today_label">מקס׳ היום</string>
-    <string name="error_fmt">טעינת הנתונים נכשלה: %s</string>
+    <string name="error_network">אין חיבור. מוצגים נתונים שמורים.</string>
+    <string name="error_service">שירות מזג האוויר לא מגיב. נסו שוב מאוחר יותר.</string>
+    <string name="error_generic">טעינת הנתונים נכשלה. נסו שוב מאוחר יותר.</string>
     <string name="no_target">אפשרו מיקום או בחרו עיר בהגדרות</string>
     <string name="tab_widget">ווידג׳ט</string>
     <string name="tab_personal">אישי</string>
@@ -57,7 +59,8 @@
     <string name="city_not_found">העיר לא נמצאה</string>
     <string name="choose_from_list">בחרו עיר מהרשימה</string>
     <string name="searching">מחפש…</string>
-    <string name="search_error_fmt">החיפוש נכשל: %s</string>
+    <string name="search_error_network">החיפוש דורש חיבור לאינטרנט</string>
+    <string name="search_error">החיפוש אינו זמין כרגע</string>
     <string name="sec_display">תצוגה</string>
     <string name="view_index">מדד</string>
     <string name="view_chart">גרף שעתי</string>

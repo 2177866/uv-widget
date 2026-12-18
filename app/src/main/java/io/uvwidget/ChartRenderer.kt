@@ -3,6 +3,9 @@ package io.uvwidget
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -10,7 +13,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Графики: почасовой UV столбиками (+ линия температуры) и UV/температура по дням. */
+/** Графики: почасовой UV линией (+ линия температуры) и UV/температура по дням. */
 object ChartRenderer {
 
     private fun alpha(c: Int, a: Int) = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
@@ -35,58 +38,78 @@ object ChartRenderer {
     }
 
     /**
-     * @param maxBars сколько столбцов помещается по ширине. Если весь светлый день
-     * не влезает — показываем окно, начиная с текущего часа (на узком виджете это 4 часа вперёд).
+     * Почасовой UV линией: прямые отрезки между часовыми точками прогноза — та же формула,
+     * что даёт значение в круге (uvAt). Вертикальная линия «сейчас» стоит в точное время,
+     * точка на ней — ровно то значение, что показано в круге.
+     *
+     * @param now положение «сейчас» в часах (10.5 — 10:30) или null — данные не за сегодня, без отметки.
+     * @param fallbackHour час для выбора окна, если now == null.
+     * @param maxBars сколько часов помещается по ширине (см. window).
      * @param temps почасовая температура на сутки или null — без линии температуры.
      */
     fun draw(
-        hourly: List<Double>, currentHour: Int, maxBars: Int, w: Int, h: Int,
+        hourly: List<Double>, now: Double?, fallbackHour: Int, maxBars: Int, w: Int, h: Int,
         textColor: Int = Color.WHITE, temps: List<Double>? = null, lineColor: Int = textColor,
     ): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         if (hourly.isEmpty()) return bmp
         val c = Canvas(bmp)
-        val hours = window(hourly, currentHour, maxBars)
-        val everyHour = hours.size <= 8
+        val hours = window(hourly, now?.toInt() ?: fallbackHour, maxBars)
+        val first = hours.first()
+        val last = hours.last()
 
         val labelH = 34f
-        // Если есть температура — сверху отдельная полоса под линию, чтобы подписи не налезали на столбики.
+        val side = 14f
+        // Если есть температура — сверху отдельная полоса под её линию, чтобы подписи не налезали на график.
         val strip = if (temps != null) h * 0.28f else 0f
-        val topPad = strip + 34f
-        val chartH = h - labelH - topPad
-        val scaleMax = max(3.0, ceil(hourly.slice(hours).maxOrNull() ?: 3.0))
-        val slot = w.toFloat() / hours.size
-        val barW = slot * 0.7f
+        val top = strip + 40f
+        val base = h - labelH
+        val nowValue = now?.takeIf { it >= first && it <= last }?.let { uvAt(hourly, it) }
+        val scaleMax = max(3.0, ceil(maxOf(hours.maxOf { hourly.getOrElse(it) { 0.0 } }, nowValue ?: 0.0)))
+        val step = (w - 2 * side) / (last - first).coerceAtLeast(1)
+        fun x(t: Double) = (side + (t - first) * step).toFloat()
+        fun y(v: Double) = (base - v / scaleMax * (base - top)).toFloat()
 
-        val bar = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Заливка и линия раскрашены по шкале ВОЗ: граница цвета — на высоте 3, 6, 8 и 11.
+        val shader = levelShader(base, ::y, scaleMax)
+        val line = Path()
+        hours.forEachIndexed { i, hr ->
+            val px = x(hr.toDouble()); val py = y(hourly.getOrElse(hr) { 0.0 })
+            if (i == 0) line.moveTo(px, py) else line.lineTo(px, py)
+        }
+        val area = Path(line).apply { lineTo(x(last.toDouble()), base); lineTo(x(first.toDouble()), base); close() }
+        c.drawPath(area, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader; alpha = 80 })
+        c.drawLine(side, base, w - side, base, Paint().apply { color = alpha(textColor, 50); strokeWidth = 2f })
+        c.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 6f; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+            this.shader = shader
+        })
+
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = alpha(textColor, 170); textSize = 22f; textAlign = Paint.Align.CENTER
         }
-        val valText = Paint(text).apply { color = textColor; textSize = 26f; isFakeBoldText = true }
-        val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 3f; color = textColor
-        }
+        val everyHour = hours.size <= 8
+        hours.filter { everyHour || it % 3 == 0 }.forEach { hr -> c.drawText(hr.toString(), x(hr.toDouble()), h - 8f, text) }
 
-        hours.forEachIndexed { i, hr ->
-            val v = hourly.getOrElse(hr) { 0.0 }
-            val cx = slot * i + slot / 2
-            val bh = max(3f, (v / scaleMax * chartH).toFloat())
-            val rect = RectF(cx - barW / 2, topPad + chartH - bh, cx + barW / 2, topPad + chartH)
-            val col = Sun.color(v)
-            val isNow = hr == currentHour
-            bar.color = if (isNow) col else alpha(col, 110)
-            c.drawRoundRect(rect, 5f, 5f, bar)
-            if (isNow) {
-                c.drawRoundRect(rect, 5f, 5f, outline)
-                c.drawText(v.roundToInt().toString(), cx, rect.top - 8f, valText)
-            }
-            if (isNow || everyHour || hr % 3 == 0) {
-                c.drawText(hr.toString(), cx, h - 8f, if (isNow) valText else text)
-            }
+        if (now != null && nowValue != null) {
+            val nx = x(now)
+            val ny = y(nowValue)
+            c.drawLine(nx, top - 30f, nx, base, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = alpha(textColor, 150); strokeWidth = 3f
+                pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
+            })
+            c.drawCircle(nx, ny, 11f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Sun.color(nowValue) })
+            c.drawCircle(nx, ny, 11f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = 4f; color = textColor
+            })
+            // Подпись — то же округлённое значение, что в круге; не выходит за края картинки.
+            val label = Paint(text).apply { color = textColor; textSize = 26f; isFakeBoldText = true }
+            val half = label.measureText("00") / 2
+            c.drawText(nowValue.roundToInt().toString(), nx.coerceIn(half, w - half), ny - 20f, label)
         }
 
         if (temps != null) {
-            val pts = hours.mapIndexed { i, hr -> (slot * i + slot / 2) to temps.getOrElse(hr) { 0.0 } }
+            val pts = hours.map { hr -> x(hr.toDouble()) to temps.getOrElse(hr) { 0.0 } }
             drawLine(c, pts, 30f, strip - 4f, lineColor, textColor,
                 labelAt = setOfNotNull(
                     pts.indices.maxByOrNull { pts[it].second },
@@ -94,6 +117,22 @@ object ChartRenderer {
                 ))
         }
         return bmp
+    }
+
+    /** Вертикальный градиент с резкими границами уровней ВОЗ. */
+    private fun levelShader(base: Float, y: (Double) -> Float, scaleMax: Double): LinearGradient {
+        val bounds = listOf(0.0, 3.0, 6.0, 8.0, 11.0).filter { it < scaleMax }
+        val colors = mutableListOf<Int>()
+        val stops = mutableListOf<Float>()
+        val top = y(scaleMax)
+        fun pos(v: Double) = ((base - y(v)) / (base - top)).coerceIn(0f, 1f)
+        bounds.forEachIndexed { i, b ->
+            val col = Sun.color(b + 0.01)
+            val end = bounds.getOrNull(i + 1) ?: scaleMax
+            colors += col; stops += pos(b)
+            colors += col; stops += pos(end)
+        }
+        return LinearGradient(0f, base, 0f, top, colors.toIntArray(), stops.toFloatArray(), Shader.TileMode.CLAMP)
     }
 
     /** Линия температуры: значения [lo..hi] укладываются между top и bottom (px). */

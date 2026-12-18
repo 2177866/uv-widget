@@ -38,7 +38,9 @@
     <string name="protect_label">Protección</string>
     <string name="burn_label">Quemadura sin protector</string>
     <string name="max_today_label">Máx. hoy</string>
-    <string name="error_fmt">No se pudieron cargar los datos: %s</string>
+    <string name="error_network">Sin conexión. Se muestran los datos guardados.</string>
+    <string name="error_service">El servicio meteorológico no responde. Inténtalo más tarde.</string>
+    <string name="error_generic">No se pudieron cargar los datos. Inténtalo más tarde.</string>
     <string name="no_target">Permite la ubicación o elige una ciudad en Ajustes</string>
     <string name="tab_widget">Widget</string>
     <string name="tab_personal">Personal</string>
@@ -57,7 +59,8 @@
     <string name="city_not_found">Ciudad no encontrada</string>
     <string name="choose_from_list">Elige una ciudad de la lista</string>
     <string name="searching">Buscando…</string>
-    <string name="search_error_fmt">Error de búsqueda: %s</string>
+    <string name="search_error_network">La búsqueda necesita conexión a internet</string>
+    <string name="search_error">La búsqueda no está disponible ahora</string>
     <string name="sec_display">Visualización</string>
     <string name="view_index">Índice</string>
     <string name="view_chart">Gráfico por horas</string>

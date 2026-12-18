@@ -46,7 +46,9 @@
     <string name="protect_label">Protection</string>
     <string name="burn_label">Burn without sunscreen</string>
     <string name="max_today_label">Max today</string>
-    <string name="error_fmt">Couldn\'t load data: %s</string>
+    <string name="error_network">No connection. Showing saved data.</string>
+    <string name="error_service">The weather service is not responding. Try again later.</string>
+    <string name="error_generic">Couldn\'t load data. Try again later.</string>
     <string name="no_target">Allow location or choose a city in Settings</string>
 
     <!-- Settings: tabs -->
@@ -69,7 +71,8 @@
     <string name="city_not_found">City not found</string>
     <string name="choose_from_list">Choose a city from the list</string>
     <string name="searching">Searching…</string>
-    <string name="search_error_fmt">Search failed: %s</string>
+    <string name="search_error_network">Search needs an internet connection</string>
+    <string name="search_error">Search is unavailable right now</string>
     <string name="sec_display">Display</string>
     <string name="view_index">Index</string>
     <string name="view_chart">Hourly chart</string>

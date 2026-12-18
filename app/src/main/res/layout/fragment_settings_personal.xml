@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+        <com.google.android.material.card.MaterialCardView style="@style/Card">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/CardTitle" android:layout_marginBottom="0dp" android:text="@string/sec_skin" />
+                <TextView style="@style/Hint" android:layout_marginTop="0dp" android:layout_marginBottom="10dp" android:text="@string/skin_hint" />
+                <LinearLayout android:id="@+id/skin_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                <LinearLayout android:id="@+id/info_skin" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView style="@style/Card">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/CardTitle" android:text="@string/sec_sunscreen" />
+                <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/spf" style="@style/Toggle">
+                    <Button android:id="@+id/spf_0" style="@style/Segment" android:text="@string/spf_off" />
+                    <Button android:id="@+id/spf_15" style="@style/Segment" android:text="15" />
+                    <Button android:id="@+id/spf_30" style="@style/Segment" android:text="30" />
+                    <Button android:id="@+id/spf_50" style="@style/Segment" android:text="50+" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView android:id="@+id/burn_info" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:textAppearance="?attr/textAppearanceBodyLarge" />
+                <TextView style="@style/Hint" android:text="@string/estimate_note" />
+                <LinearLayout android:id="@+id/info_spf" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

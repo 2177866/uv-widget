@@ -38,7 +38,9 @@
     <string name="protect_label">Schutz</string>
     <string name="burn_label">Sonnenbrand ohne Creme</string>
     <string name="max_today_label">Max. heute</string>
-    <string name="error_fmt">Daten konnten nicht geladen werden: %s</string>
+    <string name="error_network">Keine Verbindung. Gespeicherte Daten werden angezeigt.</string>
+    <string name="error_service">Der Wetterdienst antwortet nicht. Bitte später erneut versuchen.</string>
+    <string name="error_generic">Daten konnten nicht geladen werden. Bitte später erneut versuchen.</string>
     <string name="no_target">Standort erlauben oder Stadt in den Einstellungen wählen</string>
     <string name="tab_widget">Widget</string>
     <string name="tab_personal">Persönlich</string>
@@ -57,7 +59,8 @@
     <string name="city_not_found">Stadt nicht gefunden</string>
     <string name="choose_from_list">Stadt aus der Liste wählen</string>
     <string name="searching">Suche…</string>
-    <string name="search_error_fmt">Suche fehlgeschlagen: %s</string>
+    <string name="search_error_network">Für die Suche wird Internet benötigt</string>
+    <string name="search_error">Die Suche ist gerade nicht verfügbar</string>
     <string name="sec_display">Anzeige</string>
     <string name="view_index">Index</string>
     <string name="view_chart">Stundendiagramm</string>

@@ -18,18 +18,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.appbar.MaterialToolbar
+import androidx.lifecycle.repeatOnLifecycle
+import io.uvwidget.databinding.ActivityMainBinding
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Calendar
@@ -41,8 +40,8 @@ import kotlin.math.roundToInt
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
-    private lateinit var status: TextView
-    private var week: List<DayForecast> = emptyList()
+    private lateinit var b: ActivityMainBinding
+    private val vm: MainViewModel by viewModels()
 
     /** Напоминание шлёт уведомление — сначала спрашиваем разрешение. */
     private var afterNotify: (() -> Unit)? = null
@@ -54,22 +53,20 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        b = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(b.root)
         prefs = Prefs(this)
-        status = findViewById(R.id.status)
 
-        val root = findViewById<View>(R.id.root)
-        val scroll = findViewById<View>(R.id.scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(b.root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, 0)
-            scroll.setPadding(0, 0, 0, bars.bottom + dp(8)); insets
+            b.scroll.setPadding(0, 0, 0, bars.bottom + dp(8)); insets
         }
-        findViewById<MaterialToolbar>(R.id.toolbar).apply {
+        b.toolbar.apply {
             inflateMenu(R.menu.main)
             setOnMenuItemClickListener {
                 when (it.itemId) {
-                    R.id.action_refresh -> load()
+                    R.id.action_refresh -> vm.refresh(force = true)
                     R.id.action_settings -> startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
                 }
                 true
@@ -79,82 +76,70 @@ class MainActivity : AppCompatActivity() {
         Notifier.createChannels(this)
         WidgetRenderer.renderCached(this)
         UvWorker.schedule(this)
-        findViewById<View>(R.id.btn_applied).setOnClickListener {
+        b.btnApplied.setOnClickListener {
             if (Notifier.canNotify(this)) pickAppliedTime(System.currentTimeMillis())
             else {
                 afterNotify = { pickAppliedTime(System.currentTimeMillis()) }
                 askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        findViewById<View>(R.id.btn_change_time).setOnClickListener {
+        b.btnChangeTime.setOnClickListener {
             pickAppliedTime(prefs.spfAppliedAt.takeIf { it > 0 } ?: System.currentTimeMillis())
         }
-        findViewById<View>(R.id.btn_cancel).setOnClickListener { SpfReminder.stop(this); refreshSpf() }
-        Infographics.expandable(findViewById(R.id.info_uv_home), R.string.info_uv_title) {
-            Infographics.uvScale(it, prefs.lastData()?.uv)
+        b.btnCancel.setOnClickListener { SpfReminder.stop(this); refreshSpf() }
+        Infographics.expandable(b.infoUvHome, R.string.info_uv_title) {
+            Infographics.uvScale(it, vm.state.value.forecast?.today?.uvNow())
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.state.collect(::render)
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        val last = prefs.lastData()
-        last?.let { showNow(it) }
-        if (week.isEmpty()) {
-            week = UvRepository.cachedWeek(this, last?.localNow()?.toLocalDate() ?: LocalDate.now())
-            if (week.isNotEmpty()) showWeek()
-        }
         refreshSpf()
-        // Вернулись из настроек или из другого приложения: если данные свежие, сеть не трогаем.
-        val fresh = last != null && !prefs.fetchFailed &&
-            System.currentTimeMillis() - last.updatedAt < RELOAD_AFTER_MS
-        if (!fresh || prefs.weekJson == null) load()
+        // Вернулись из настроек или из другого приложения: свежие данные не перезагружаются.
+        vm.refresh(force = false)
     }
 
-    private var loading: Job? = null
+    private var shown: Forecast? = null
 
-    /** Загрузка с экрана; повторное нажатие, пока идёт загрузка, ничего не запускает. */
-    private fun load() {
-        if (loading?.isActive == true) return
-        loading = lifecycleScope.launch {
-            val target = UvRepository.target(this@MainActivity)
-            if (target == null) {
-                setStatus(getString(R.string.no_target))
-                return@launch
-            }
-            val weekJob = async { runCatching { UvRepository.fetchWeek(this@MainActivity, target) } }
-            try {
-                showNow(UvUpdater.refresh(this@MainActivity))
-                setStatus(null)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                setStatus(getString(R.string.error_fmt, e.message ?: ""))
-            }
-            weekJob.await().onSuccess { week = it; showWeek() }
+    private fun render(st: MainViewModel.State) {
+        val f = st.forecast
+        // Перерисовываем, только если прогноз сменился: графики — битмапы, их не стоит рисовать зря.
+        if (f != null && f !== shown) {
+            shown = f
+            showNow(f.today)
+            showWeek(f)
         }
-    }
-
-    private fun setStatus(msg: String?) {
-        status.text = msg ?: ""
-        status.visibility = if (msg == null) View.GONE else View.VISIBLE
+        val msg = when {
+            st.error != null -> getString(st.error)
+            f == null && st.loading -> getString(R.string.updating)
+            else -> null
+        }
+        b.status.text = msg ?: ""
+        b.status.visibility = if (msg == null) View.GONE else View.VISIBLE
     }
 
     private fun showNow(d: UvData) {
         val uv = d.uvNow()
         val (label, color) = Sun.level(this, uv)
-        findViewById<TextView>(R.id.hero_value).text = uv.roundToInt().toString()
-        findViewById<ImageView>(R.id.hero_circle).setColorFilter(color)
-        findViewById<TextView>(R.id.hero_level).text = label
-        findViewById<TextView>(R.id.hero_place).text = d.place ?: ""
-        findViewById<TextView>(R.id.hero_temp).text = Sun.temp(d.temp)?.takeIf { prefs.showTemp } ?: ""
+        b.heroValue.text = uv.roundToInt().toString()
+        b.heroCircle.setColorFilter(color)
+        b.heroLevel.text = label
+        b.heroPlace.text = d.place ?: ""
+        b.heroTemp.text = Sun.temp(d.temp)?.takeIf { prefs.showTemp } ?: ""
         val time = android.text.format.DateFormat.getTimeFormat(this).format(Date(d.updatedAt))
-        findViewById<TextView>(R.id.hero_meta).text =
+        b.heroMeta.text =
             listOfNotNull(
                 getString(R.string.uv_now_fmt, "%.1f".format(uv), getString(R.string.updated_fmt, time)),
                 getString(R.string.clear_sky_mark).takeIf { prefs.clearSky },
             ).joinToString(" · ")
 
-        val chips = findViewById<ChipGroup>(R.id.advice)
+        val chips = b.advice
         chips.removeAllViews()
         Sun.advice(uv).forEach { a ->
             chips.addView(Chip(this).apply {
@@ -163,7 +148,7 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        val stats = findViewById<LinearLayout>(R.id.stats)
+        val stats = b.stats
         stats.removeAllViews()
         val window = Sun.protectionWindow(d.hourly)
         addStat(stats, getString(R.string.protect_label),
@@ -175,8 +160,8 @@ class MainActivity : AppCompatActivity() {
         val on = MaterialColors.getColor(stats, com.google.android.material.R.attr.colorOnSurface)
         val line = MaterialColors.getColor(stats, com.google.android.material.R.attr.colorTertiary)
         val w = screenWidthDp() - 64
-        findViewById<ImageView>(R.id.chart_today).setImageBitmap(
-            ChartRenderer.draw(d.hourly, d.hourNow(), 24, w * 3, 170 * 3, on,
+        b.chartToday.setImageBitmap(
+            ChartRenderer.draw(d.hourly, d.nowPosition(), d.currentHour, 24, w * 3, 170 * 3, on,
                 temps = d.hourlyTemp.takeIf { prefs.chartTemp && it.size >= 24 }, lineColor = line)
         )
     }
@@ -206,15 +191,18 @@ class MainActivity : AppCompatActivity() {
         parent.addView(box, lp)
     }
 
-    private fun showWeek() {
-        val days = findViewById<LinearLayout>(R.id.days)
+    private fun showWeek(f: Forecast) {
+        // «Сегодня» — по времени выбранного места, а не телефона. Прошедшие дни (кеш вчерашний) не показываем.
+        val today = f.today.localNow().toLocalDate()
+        val week = f.days.filter { !it.date.isBefore(today) }
+        val days = b.days
         val on = MaterialColors.getColor(days, com.google.android.material.R.attr.colorOnSurface)
         val sub = MaterialColors.getColor(days, com.google.android.material.R.attr.colorOnSurfaceVariant)
         val line = MaterialColors.getColor(days, com.google.android.material.R.attr.colorTertiary)
         val locale = Locale.getDefault()
         val showTemp = prefs.chartTemp
 
-        findViewById<TextView>(R.id.week_legend).text = SpannableStringBuilder().apply {
+        b.weekLegend.text = SpannableStringBuilder().apply {
             append("■ ", ForegroundColorSpan(0xFFFB8C00.toInt()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             append(getString(R.string.legend_uv))
             if (showTemp) {
@@ -224,13 +212,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val labels = week.map { it.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) }
-        findViewById<ImageView>(R.id.chart_week).setImageBitmap(
+        b.chartWeek.setImageBitmap(
             ChartRenderer.drawWeek(week, labels, (screenWidthDp() - 64) * 3, 190 * 3, on, line, showTemp)
         )
 
         days.removeAllViews()
-        // «Сегодня» — по времени выбранного места, а не телефона.
-        val today = prefs.lastData()?.localNow()?.toLocalDate() ?: LocalDate.now()
         val fmt = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
         for (d in week) {
             val row = LinearLayout(this).apply {
@@ -299,21 +285,16 @@ class MainActivity : AppCompatActivity() {
     private fun refreshSpf() {
         val fmt = android.text.format.DateFormat.getTimeFormat(this)
         val active = prefs.spfReminderAt > System.currentTimeMillis()
-        findViewById<TextView>(R.id.spf_status).text = if (active) {
+        b.spfStatus.text = if (active) {
             listOfNotNull(
                 prefs.spfAppliedAt.takeIf { it > 0 }?.let { getString(R.string.applied_at_fmt, fmt.format(Date(it))) },
                 getString(R.string.reminder_at_fmt, fmt.format(Date(prefs.spfReminderAt))),
             ).joinToString("\n")
         } else getString(R.string.reminder_none)
-        findViewById<View>(R.id.btn_applied).visibility = if (active) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.spf_actions).visibility = if (active) View.VISIBLE else View.GONE
+        b.btnApplied.visibility = if (active) View.GONE else View.VISIBLE
+        b.spfActions.visibility = if (active) View.VISIBLE else View.GONE
     }
 
     private fun screenWidthDp() = resources.configuration.screenWidthDp
     private fun dp(v: Int) = (v * resources.displayMetrics.density).roundToInt()
-
-    companion object {
-        /** Не перезагружать данные при возврате на экран, если им меньше 10 минут. */
-        private const val RELOAD_AFTER_MS = 10 * 60 * 1000L
-    }
 }

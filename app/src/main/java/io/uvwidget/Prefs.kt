@@ -89,32 +89,29 @@ class Prefs(context: Context) {
         return lat to lon
     }
 
-    fun saveData(d: UvData) = sp.edit()
-        .putFloat("uv", d.uv.toFloat())
-        .putFloat("max", d.uvMaxToday?.toFloat() ?: -1f)
-        .putString("place", d.place)
-        .putLong("time", d.updatedAt)
-        .putString("hourly", d.hourly.joinToString(","))
-        .putInt("cur_hour", d.currentHour)
-        .putString("temp", d.temp?.toString())
-        .putString("hourly_temp", d.hourlyTemp.joinToString(","))
-        .putInt("utc_offset", d.utcOffsetSec)
+    // --- Кеш прогноза ---
+    /** Источник данных (UvSource.id); null — источник по умолчанию. */
+    var sourceId by stringOrNull("source")
+
+    /** Сохранить ответ источника целиком: из него берутся и «сейчас», и график, и неделя. */
+    fun saveForecast(sourceId: String, raw: String, place: String?, fetchedAt: Long) = sp.edit()
+        .putString("fc_source", sourceId).putString("fc_raw", raw)
+        .putString("fc_place", place).putLong("fc_time", fetchedAt)
         .apply()
 
-    fun lastData(): UvData? {
-        if (!sp.contains("uv")) return null
-        return UvData(
-            sp.getFloat("uv", 0f).toDouble(),
-            sp.getFloat("max", -1f).toDouble().takeIf { it >= 0 },
-            sp.getString("place", null),
-            sp.getLong("time", 0),
-            sp.getString("hourly", "")!!.split(",").mapNotNull { it.toDoubleOrNull() },
-            sp.getInt("cur_hour", 12),
-            sp.getString("temp", null)?.toDoubleOrNull(),
-            sp.getString("hourly_temp", "")!!.split(",").mapNotNull { it.toDoubleOrNull() },
-            sp.getInt("utc_offset", systemOffsetSec()),
-        )
+    /** Прогноз из кеша. Разбор запоминается: виджет и экраны читают его часто. */
+    fun cachedForecast(): Forecast? {
+        val raw = sp.getString("fc_raw", null) ?: return null
+        val source = UvSources.byId(sp.getString("fc_source", null))
+        val place = sp.getString("fc_place", null)
+        val time = sp.getLong("fc_time", 0)
+        val key = CacheKey(source.id, raw.length, raw.hashCode(), place, time, clearSky)
+        memo?.let { (k, f) -> if (k == key) return f }
+        return runCatching { source.parse(raw, place, time, clearSky) }.getOrNull()
+            ?.also { memo = key to it }
     }
+
+    fun lastData(): UvData? = cachedForecast()?.today
 
     /** Последняя загрузка не удалась — на виджете показываем ⚠ у времени. */
     var fetchFailed by bool("fetch_failed", false)
@@ -122,9 +119,6 @@ class Prefs(context: Context) {
     /** Данные устарели: загрузка не удалась или им больше 2 часов (при редком обновлении — интервал + 30 мин). */
     fun isStale(d: UvData, now: Long = System.currentTimeMillis()) =
         fetchFailed || now - d.updatedAt > maxOf(120L, intervalMinutes + 30) * 60_000
-
-    /** Недельный прогноз — исходный ответ Open-Meteo, чтобы показать его без сети. */
-    var weekJson by stringOrNull("week_json")
 
     /** Название места из кеша, если координаты сдвинулись меньше чем на radiusM. */
     fun cachedPlace(lat: Double, lon: Double, radiusM: Float): String? {
@@ -154,7 +148,13 @@ class Prefs(context: Context) {
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) = sp.edit().apply { put(value) }.apply()
     }
 
+    private data class CacheKey(
+        val source: String, val length: Int, val hash: Int, val place: String?, val time: Long, val clearSky: Boolean,
+    )
+
     companion object {
+        @Volatile private var memo: Pair<CacheKey, Forecast>? = null
+
         const val DEFAULT_INTERVAL = 60L
         /** WorkManager не позволяет периодические задачи чаще 15 минут. */
         val INTERVALS = listOf(15L, 30L, 60L, 120L, 180L, 360L)

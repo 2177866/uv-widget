@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // Релизная подпись: читается из keystore.properties (не в репозитории).
@@ -31,6 +32,7 @@ android {
             keyPassword = keystoreProps.getProperty("keyPassword")
         }
     }
+    buildFeatures { viewBinding = true }
     // full — с синхронизацией с часами (Google Play Services), foss — полностью свободная сборка для F-Droid.
     flavorDimensions += "store"
     productFlavors {
@@ -74,6 +76,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("androidx.activity:activity-ktx:1.13.1")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     "fullImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
     debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
     testImplementation("junit:junit:4.13.2")
