@@ -3,11 +3,13 @@ package io.uvwidget
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Geocoder
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
+import android.location.Location
+import android.location.LocationManager
+import android.os.CancellationSignal
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -55,19 +57,39 @@ object UvRepository {
     private suspend fun gpsLocation(context: Context): Pair<Double, Double>? {
         val prefs = Prefs(context)
         if (Prefs.hasLocationPermission(context)) {
-            val client = LocationServices.getFusedLocationProviderClient(context)
-            val loc = runCatching {
-                client.getCurrentLocation(
-                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                    CancellationTokenSource().token
-                ).await() ?: client.lastLocation.await()
-            }.getOrNull()
+            val loc = currentLocation(context) ?: lastKnown(context)
             if (loc != null) {
                 prefs.saveLocation(loc.latitude, loc.longitude)
                 return loc.latitude to loc.longitude
             }
         }
         return prefs.lastLocation()
+    }
+
+    /**
+     * Геолокация средствами самого Android (LocationManager), без Google Play Services:
+     * так приложение работает и на телефонах без сервисов Google.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun currentLocation(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return null
+        return withTimeoutOrNull(20_000) {
+            suspendCancellableCoroutine { cont ->
+                val cancel = CancellationSignal()
+                cont.invokeOnCancellation { cancel.cancel() }
+                runCatching {
+                    lm.getCurrentLocation(provider, cancel, context.mainExecutor) { if (cont.isActive) cont.resume(it) }
+                }.onFailure { if (cont.isActive) cont.resume(null) }
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun lastKnown(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        return runCatching { lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } }.getOrNull()
     }
 
     /** Источник: Open-Meteo (бесплатно, без API-ключа). */

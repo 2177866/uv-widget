@@ -1,0 +1,34 @@
+# Черновик метаданных для заявки в F-Droid (репозиторий gitlab.com/fdroid/fdroiddata,
+# файл metadata/io.uvwidget.yml). F-Droid собирает вариант foss из исходников;
+# модуль часов и вариант full удаляются до сборки, т.к. используют Google Play Services.
+Categories:
+  - Weather
+License: MIT
+AuthorName: Alexander Lyakin
+SourceCode: https://github.com/2177866/uv-widget
+IssueTracker: https://github.com/2177866/uv-widget/issues
+Changelog: https://github.com/2177866/uv-widget/releases
+
+AutoName: UV Index
+
+RepoType: git
+Repo: https://github.com/2177866/uv-widget.git
+
+Builds:
+  - versionName: '2.1'
+    versionCode: 20100
+    commit: v2.1
+    subdir: app
+    gradle:
+      - foss
+    rm:
+      - wear
+      - app/src/full
+    prebuild:
+      - sed -i -e 's/include(":app", ":wear")/include(":app")/' ../settings.gradle.kts
+      - sed -i -e '/fullImplementation/d' build.gradle.kts
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '2.1'
+CurrentVersionCode: 20100

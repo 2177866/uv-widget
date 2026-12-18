@@ -1,0 +1,4 @@
+• FOSS build without Google Play Services (location via Android's own LocationManager)
+• New app icon with themed (monochrome) variant
+• Weather data attribution to Open-Meteo
+• Smaller APK

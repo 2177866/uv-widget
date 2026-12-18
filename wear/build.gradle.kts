@@ -11,12 +11,6 @@ val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties()
 if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(it) }
 
-// Версия: из -PappVersion (тег vX.Y.Z в CI), иначе значения ниже.
-val appVersion: String? = providers.gradleProperty("appVersion").orNull?.takeIf { it.first().isDigit() && !it.contains("ci") }
-fun versionCodeOf(v: String): Int {
-    val p = v.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
-    return p[0] * 10000 + p[1] * 100 + p[2]
-}
 
 android {
     namespace = "io.uvwidget.wear"
@@ -27,8 +21,8 @@ android {
         applicationId = "io.uvwidget"
         minSdk = 30
         targetSdk = 34
-        versionCode = appVersion?.let { versionCodeOf(it) } ?: 1
-        versionName = appVersion ?: "1.0"
+        versionCode = 20100
+        versionName = "2.1"
     }
     signingConfigs {
         if (keystoreFile.exists()) create("release") {
@@ -45,6 +39,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

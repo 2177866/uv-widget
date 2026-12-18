@@ -1,5 +1,6 @@
 # Сборка подписанных APK.
-# - Тег vX.Y или vX.Y.Z → сборка и релиз на GitHub с двумя APK.
+# - Тег vX.Y (= versionName в app/build.gradle.kts) → релиз на GitHub с тремя APK:
+#   uv-index (с часами), uv-index-foss (без Google Play Services), uv-index-wear (плитка для часов).
 # - Ручной запуск (Actions → Release → Run workflow) → только сборка, APK в артефактах запуска.
 name: Release
 
@@ -23,14 +24,16 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
 
-      - name: Версия из тега
+      - name: Версия из build.gradle.kts
         id: ver
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-ci"; fi
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           echo "name=$V" >> "$GITHUB_OUTPUT"
+          # Тег должен совпадать с versionName: v2.1 ↔ "2.1" (иначе F-Droid и Obtainium увидят разные версии).
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$V" ]]; then
+            echo "::error::Тег $GITHUB_REF_NAME не совпадает с versionName $V в app/build.gradle.kts"; exit 1
+          fi
 
       - name: Ключ подписи из секретов
         env:
@@ -49,17 +52,20 @@ jobs:
           } > keystore.properties
 
       - name: Сборка
-        run: gradle --no-daemon assembleRelease -PappVersion=${{ steps.ver.outputs.name }}
+        run: ./gradlew --no-daemon assembleFullRelease assembleFossRelease :wear:assembleRelease
 
       - name: Проверка подписи
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "SHA-256"
+          for f in app/build/outputs/apk/*/release/*.apk wear/build/outputs/apk/release/*.apk; do
+            echo "$f"; "$BT/apksigner" verify --print-certs "$f" | grep "SHA-256"
+          done
 
       - name: Переименовать APK
         run: |
           mkdir out
-          cp app/build/outputs/apk/release/app-release.apk  "out/uv-index-${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/apk/full/release/app-full-release.apk "out/uv-index-${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/apk/foss/release/app-foss-release.apk "out/uv-index-foss-${{ steps.ver.outputs.name }}.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "out/uv-index-wear-${{ steps.ver.outputs.name }}.apk"
 
       - name: Убрать ключ

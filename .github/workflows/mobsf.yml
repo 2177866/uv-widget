@@ -1,0 +1,47 @@
+# Анализ безопасности APK в MobSF (Mobile Security Framework). Отчёты PDF и JSON — в артефактах запуска.
+name: MobSF
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mobsf:
+        image: opensecurity/mobile-security-framework-mobsf:latest
+        ports: ["8000:8000"]
+        env:
+          MOBSF_API_KEY: ci-local-only-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      # Без ключа подписи release собирается неподписанным — для анализа этого достаточно.
+      - run: ./gradlew --no-daemon assembleFossRelease assembleFullRelease
+      - name: Сканирование
+        env:
+          KEY: ci-local-only-key
+        run: |
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/login/ && break; sleep 5; done
+          mkdir -p mobsf
+          for apk in app/build/outputs/apk/*/release/*.apk; do
+            n=$(basename "$apk" .apk)
+            H=$(curl -s -F "file=@$apk" -H "Authorization: $KEY" http://localhost:8000/api/v1/upload | jq -r .hash)
+            curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scan > /dev/null
+            curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/report_json > "mobsf/$n.json"
+            curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/download_pdf -o "mobsf/$n.pdf"
+            curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scorecard > "mobsf/$n-scorecard.json"
+            echo "### $n" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '"- security score: \(.security_score)/100\n- trackers: \(.trackers)\n- high: \(.high | length), warnings: \(.warning | length)"' "mobsf/$n-scorecard.json" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobsf-report
+          path: mobsf/
