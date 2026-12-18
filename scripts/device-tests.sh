@@ -5,7 +5,7 @@
 set -u
 APK=${1:?apk}; OUT=${2:?out}
 SHOTS="$OUT/screenshots"; mkdir -p "$SHOTS"
-PKG=io.uvwidget
+PKG=pro.alyakin.uvindex
 adb wait-for-device
 for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 adb shell settings put global window_animation_scale 0
@@ -68,8 +68,13 @@ start .PreviewActivity --ez chart true; sleep 8; shot 08-widget-dark
 adb shell cmd uimode night no
 
 # ---------- Геолокация (LocationManager, без Google Play Services) ----------
-adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
+# Monkey мог включить режим полёта или выключить геолокацию через быстрые настройки — возвращаем как было.
+adb shell cmd connectivity airplane-mode disable
+adb shell svc wifi enable
 adb shell settings put secure location_mode 3
+# Координаты задаём заранее, чтобы приложение не получило точку эмулятора по умолчанию.
+for i in 1 2 3; do adb emu geo fix 151.2093 -33.8688 >/dev/null 2>&1; sleep 2; done
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
 # Настройки правим при остановленном приложении, иначе оно перезапишет файл значением из памяти.
 adb shell am force-stop $PKG
 adb shell "run-as $PKG sed -i 's/name=\"use_gps\" value=\"false\"/name=\"use_gps\" value=\"true\"/' shared_prefs/uv.xml"

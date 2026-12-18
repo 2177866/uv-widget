@@ -14,11 +14,11 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(i
 
 
 android {
-    namespace = "io.uvwidget"
+    namespace = "pro.alyakin.uvindex"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.uvwidget"
+        applicationId = "pro.alyakin.uvindex"
         minSdk = 31
         targetSdk = 36
         versionCode = 20100

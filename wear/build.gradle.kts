@@ -13,12 +13,12 @@ if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(i
 
 
 android {
-    namespace = "io.uvwidget.wear"
+    namespace = "pro.alyakin.uvindex.wear"
     compileSdk = 37
 
     defaultConfig {
         // Тот же applicationId, что у телефона, — иначе Data Layer не свяжет приложения.
-        applicationId = "io.uvwidget"
+        applicationId = "pro.alyakin.uvindex"
         minSdk = 30
         targetSdk = 36
         versionCode = 20100
