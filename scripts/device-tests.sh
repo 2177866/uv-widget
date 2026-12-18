@@ -120,6 +120,7 @@ STRICT_NEW=$(awk '/UvStrictMode: APP/{if(n)bad+=!ok; n=1; ok=0} /UvApp\.onCreate
 {
   echo "crashes: $CRASH"
   echo "monkey finished: $MONKEY"
+  [ "$MONKEY" = 1 ] || echo "monkey stopped: $(grep -m1 -E 'ANR in|CRASH:|NOT RESPONDING|System appears' "$OUT/monkey.txt" | tr -d '/*')"
   echo "leakcanary application leaks: $LEAKS"
   echo "strictmode violations: app code $STRICT_APP (unexpected: $STRICT_NEW), libraries/system $STRICT_LIB (details: strictmode.txt)"
   echo "gps (expect Sydney, lat -33.86): $(grep -q 'name="lat">-33.8' "$OUT/gps.txt" && echo ok || echo FAILED) $(tr '\n' ' ' < "$OUT/gps.txt")"

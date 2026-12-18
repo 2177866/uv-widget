@@ -10,13 +10,15 @@ import androidx.appcompat.app.AppCompatDelegate
 class UvApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        // В отладочной сборке ловим диск и сеть в главном потоке, утечки Activity и незакрытые ресурсы.
+        // В отладочной сборке ловим диск и сеть в главном потоке и незакрытые ресурсы. Утечки Activity ищет
+        // LeakCanary: detectActivityLeaks на каждый onDestroy делает сборку мусора в главном потоке,
+        // и под Monkey на медленном эмуляторе CI это приводило к ANR.
         // Каждое нарушение пишется в лог с тегом UvStrictMode и пометкой APP, если в стеке есть код приложения,
         // или LIB, если только библиотеки и система. По этим строкам считает scripts/device-tests.sh.
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites()
                 .detectNetwork().penaltyListener(mainExecutor, ::report).build())
-            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectActivityLeaks().detectLeakedClosableObjects()
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects()
                 .detectLeakedRegistrationObjects().penaltyListener(mainExecutor, ::report).build())
         }
         applyTheme(Prefs(this).appTheme)
