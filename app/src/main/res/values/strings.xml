@@ -20,7 +20,7 @@
     <!-- Widget / shared -->
     <string name="window_fmt">protection %1$d–%2$d</string>
     <string name="window_none">no protection needed</string>
-    <string name="max_fmt">max %d</string>
+    <string name="max_fmt">max %s</string>
     <string name="burn_fmt">burn ~%s</string>
     <string name="min_fmt">%d min</string>
     <string name="hour_fmt">%d h</string>

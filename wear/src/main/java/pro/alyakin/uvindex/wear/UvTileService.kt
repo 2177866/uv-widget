@@ -20,7 +20,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import java.text.DateFormat
 import java.util.Date
 import pro.alyakin.uvindex.UvScale
-import kotlin.math.roundToInt
 
 /** Плитка: UV в цветном круге, уровень, окно защиты, время до ожога и время обновления. */
 class UvTileService : TileService() {
@@ -69,7 +68,7 @@ class UvTileService : TileService() {
         val max = sp.getFloat("max", -1f)
         val window = listOfNotNull(
             if (from >= 0) getString(R.string.window_fmt, from, to) else getString(R.string.window_none),
-            max.takeIf { it >= 0 }?.let { getString(R.string.max_fmt, it.roundToInt()) },
+            max.takeIf { it >= 0 }?.let { getString(R.string.max_fmt, formatUv(it.toDouble())) },
         ).joinToString(" · ")
         val burn = sp.getInt("burn_min", -1).takeIf { it > 0 }
             ?.let { getString(R.string.burn_fmt, minutes(it)) }
@@ -86,7 +85,10 @@ class UvTileService : TileService() {
                         .build()
                 ).build()
             )
-            .addContent(text(uv.roundToInt().toString(), 28f, BLACK, bold = true))
+            .addContent(text(
+                formatUv(uv),
+                if (uv >= 9.95) 22f else 28f, BLACK, bold = true,
+            ))
             .build()
 
         val col = Column.Builder()
@@ -141,5 +143,12 @@ class UvTileService : TileService() {
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val GRAY = 0xFFAAAAAA.toInt()
         private const val BLACK = 0xFF000000.toInt()
+    }
+
+    /** Как в телефоне: один знак после запятой, целое — без дроби. */
+    private fun formatUv(uv: Double): String {
+        val tenths = Math.round(uv * 10)
+        return if (tenths % 10 == 0L) (tenths / 10).toString()
+               else String.format(java.util.Locale.getDefault(), "%.1f", tenths / 10.0)
     }
 }

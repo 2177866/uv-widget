@@ -115,8 +115,15 @@ LEAKS=${LEAKS:-0}
 STRICT_APP=$(grep -c "UvStrictMode: APP" "$OUT/logcat.txt")
 STRICT_LIB=$(grep -c "UvStrictMode: LIB" "$OUT/logcat.txt")
 grep -A30 "UvStrictMode: APP" "$OUT/logcat.txt" > "$OUT/strictmode.txt"
-# Разрешено одно: чтение настроек в UvApp.onCreate (тема нужна до первого кадра). Всё остальное — провал.
-STRICT_NEW=$(awk '/UvStrictMode: APP/{if(n)bad+=!ok; n=1; ok=0} /UvApp\.onCreate/{ok=1} END{if(n)bad+=!ok; print bad+0}' "$OUT/strictmode.txt")
+# Разрешено одно: чтение настроек (Prefs: открытие файла и тема) в UvApp.onCreate — тема нужна до первого кадра.
+# Нарушение пропускается, только если это DiskReadViolation и в стеке есть и Prefs, и UvApp.onCreate.
+# Любое другое — запись на диск, сеть, тот же Prefs вне onCreate — провал.
+STRICT_NEW=$(awk '
+  function done() { if (n) bad += !(rd && pr && app) }
+  /UvStrictMode: APP/ { done(); n = 1; rd = ($0 ~ /DiskReadViolation/); pr = 0; app = 0 }
+  /pro\.alyakin\.uvindex\.Prefs\.(<init>|getAppTheme)/ { pr = 1 }
+  /pro\.alyakin\.uvindex\.UvApp\.onCreate/ { app = 1 }
+  END { done(); print bad + 0 }' "$OUT/strictmode.txt")
 {
   echo "crashes: $CRASH"
   echo "monkey finished: $MONKEY"

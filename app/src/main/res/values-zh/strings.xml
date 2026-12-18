@@ -14,7 +14,7 @@
     <string name="adv_indoors">中午待在室内</string>
     <string name="window_fmt">防护 %1$d–%2$d</string>
     <string name="window_none">无需防护</string>
-    <string name="max_fmt">最高 %d</string>
+    <string name="max_fmt">最高 %s</string>
     <string name="burn_fmt">晒伤 ~%s</string>
     <string name="min_fmt">%d 分钟</string>
     <string name="hour_fmt">%d 小时</string>

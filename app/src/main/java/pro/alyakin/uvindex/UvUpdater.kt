@@ -40,7 +40,7 @@ object UvUpdater {
         val d = Prefs(ctx).lastData() ?: return
         WidgetRenderer.renderCached(ctx)
         Notifier.updateStatus(ctx, d)
-        WearSync.push(ctx, d)
+        WearSync.push(ctx, d, urgent = false)
     }
 
     /** Ответ уже в кеше (UvRepository.fetch) — раздаём его виджету, уведомлениям и часам. */
@@ -48,6 +48,6 @@ object UvUpdater {
         Prefs(ctx).fetchFailed = false
         WidgetRenderer.render(ctx, d)
         Notifier.afterUpdate(ctx, d)
-        WearSync.push(ctx, d)
+        WearSync.push(ctx, d, urgent = true)
     }
 }

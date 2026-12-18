@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
     private fun showNow(d: UvData) {
         val uv = d.uvNow()
         val (label, color) = Sun.level(this, uv)
-        b.heroValue.text = uv.roundToInt().toString()
+        b.heroValue.text = Sun.formatUv(uv)
         b.heroCircle.setColorFilter(color)
         b.heroLevel.text = label
         b.heroPlace.text = d.place ?: ""
@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
         val time = android.text.format.DateFormat.getTimeFormat(this).format(Date(d.updatedAt))
         b.heroMeta.text =
             listOfNotNull(
-                getString(R.string.uv_now_fmt, "%.1f".format(uv), getString(R.string.updated_fmt, time)),
+                getString(R.string.updated_fmt, time),
                 getString(R.string.clear_sky_mark).takeIf { prefs.clearSky },
             ).joinToString(" · ")
 
@@ -153,7 +153,7 @@ class MainActivity : AppCompatActivity() {
         val window = Sun.protectionWindow(d.hourly)
         addStat(stats, getString(R.string.protect_label),
             window?.let { "${it.first}–${it.second}" } ?: "—")
-        addStat(stats, getString(R.string.max_today_label), d.uvMaxToday?.roundToInt()?.toString() ?: "—")
+        addStat(stats, getString(R.string.max_today_label), d.uvMaxToday?.let(Sun::formatUv) ?: "—")
         addStat(stats, getString(R.string.burn_label),
             Sun.burnMinutes(uv, prefs.skinType)?.let { "~" + Sun.formatMinutes(this, it) } ?: "—")
 

@@ -95,7 +95,7 @@ object Notifier {
         val uv = d.uvNow()
         val (label, color) = Sun.level(ctx, uv)
         val title = listOfNotNull(
-            ctx.getString(R.string.uv_now_fmt, uv.roundToInt().toString(), label),
+            ctx.getString(R.string.uv_now_fmt, Sun.formatUv(uv), label),
             Sun.temp(d.temp)?.takeIf { prefs.showTemp },
         ).joinToString(" · ")
         val text = listOfNotNull(

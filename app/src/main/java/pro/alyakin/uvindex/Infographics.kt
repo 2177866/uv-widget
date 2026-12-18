@@ -132,7 +132,7 @@ object Infographics {
                 }
                 p.color = onSurface; c.drawPath(path, p)
                 p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = 12 * d
-                val label = "${context.getString(R.string.now_label)} ${current.roundToInt()}"
+                val label = "${context.getString(R.string.now_label)} ${Sun.formatUv(current)}"
                 c.drawText(label, x.coerceIn(30 * d, w - 30 * d), top - 13 * d, p)
             }
         }

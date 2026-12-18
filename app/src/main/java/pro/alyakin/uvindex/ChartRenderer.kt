@@ -96,18 +96,24 @@ object ChartRenderer {
         if (now != null && nowValue != null) {
             val nx = x(now)
             val ny = y(nowValue)
-            c.drawLine(nx, top - 30f, nx, base, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // Подпись — то же округлённое значение, что в круге; не выходит за края картинки.
+            val label = Paint(text).apply { color = textColor; textSize = 26f; isFakeBoldText = true }
+            val labelY = ny - 20f
+            // Пунктир не перечёркивает подпись: разрыв от верха цифры до круга.
+            val dash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = alpha(textColor, 150); strokeWidth = 3f
                 pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
-            })
+            }
+            val gapTop = labelY + label.ascent() - 6f
+            // Слишком короткий верхний отрезок выглядит как случайная чёрточка — не рисуем.
+            if (gapTop - (top - 30f) > 24f) c.drawLine(nx, top - 30f, nx, gapTop, dash)
+            c.drawLine(nx, ny, nx, base, dash)
             c.drawCircle(nx, ny, 11f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Sun.color(nowValue) })
             c.drawCircle(nx, ny, 11f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE; strokeWidth = 4f; color = textColor
             })
-            // Подпись — то же округлённое значение, что в круге; не выходит за края картинки.
-            val label = Paint(text).apply { color = textColor; textSize = 26f; isFakeBoldText = true }
-            val half = label.measureText("00") / 2
-            c.drawText(nowValue.roundToInt().toString(), nx.coerceIn(half, w - half), ny - 20f, label)
+            val half = label.measureText("00.0") / 2
+            c.drawText(Sun.formatUv(nowValue), nx.coerceIn(half, w - half), labelY, label)
         }
 
         if (temps != null) {

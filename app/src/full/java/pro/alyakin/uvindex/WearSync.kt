@@ -11,7 +11,11 @@ import com.google.android.gms.wearable.Wearable
 object WearSync {
     const val PATH = "/uv"
 
-    fun push(ctx: Context, d: UvData) {
+    /**
+     * @param urgent будить часы сразу. Только для новой загрузки: перерисовка из кеша (тик раз в 30 минут,
+     * смена настройки) ждёт обычной синхронизации, иначе часы просыпаются каждые полчаса и тратят батарею.
+     */
+    fun push(ctx: Context, d: UvData, urgent: Boolean) {
         val req = PutDataMapRequest.create(PATH).apply {
             val window = Sun.protectionWindow(d.hourly)
             // То же значение по линии прогноза, что в виджете и уведомлении.
@@ -23,7 +27,7 @@ object WearSync {
             dataMap.putInt("win_from", window?.first ?: -1)
             dataMap.putInt("win_to", window?.second ?: -1)
             dataMap.putInt("burn_min", Sun.burnMinutes(uv, Prefs(ctx).skinType) ?: -1)
-        }.asPutDataRequest().setUrgent()
+        }.asPutDataRequest().apply { if (urgent) setUrgent() }
         runCatching { Wearable.getDataClient(ctx).putDataItem(req) }
     }
 }

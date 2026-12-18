@@ -40,4 +40,21 @@ class SunTest {
         assertEquals(42, Sun.reapplyMinutes(8.0, 2, 4))     // 21 × 2 = 42
         assertEquals(15, Sun.reapplyMinutes(11.0, 1, 2))    // слишком мало → не меньше 15
     }
+
+    @Test
+    fun currentUvHasOneDecimalAndWholeValuesHaveNone() {
+        val saved = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.US)
+        try {
+            assertEquals("0", Sun.formatUv(0.0))
+            assertEquals("0", Sun.formatUv(0.04))
+            assertEquals("5.3", Sun.formatUv(5.27))
+            assertEquals("10.9", Sun.formatUv(10.94))
+            assertEquals("11", Sun.formatUv(10.96))
+            assertEquals("11", Sun.formatUv(11.0))
+            assertEquals("12.4", Sun.formatUv(12.4))
+        } finally {
+            java.util.Locale.setDefault(saved)
+        }
+    }
 }

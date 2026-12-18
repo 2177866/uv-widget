@@ -105,7 +105,7 @@ class Prefs(context: Context) {
         val source = UvSources.byId(sp.getString("fc_source", null))
         val place = sp.getString("fc_place", null)
         val time = sp.getLong("fc_time", 0)
-        val key = CacheKey(source.id, raw.length, raw.hashCode(), place, time, clearSky, System.currentTimeMillis() / HOUR_MS)
+        val key = CacheKey(source.id, raw.length, raw.hashCode(), place, time, clearSky, System.currentTimeMillis() / SLOT_MS)
         memo?.let { (k, f) -> if (k == key) return f }
         return runCatching { source.parse(raw, place, time, clearSky) }.getOrNull()
             ?.also { memo = key to it }
@@ -150,13 +150,17 @@ class Prefs(context: Context) {
 
     private data class CacheKey(
         val source: String, val length: Int, val hash: Int, val place: String?, val time: Long, val clearSky: Boolean,
-        /** Номер часа: разбор повторяется раз в час, чтобы после полуночи «сегодня» сменилось. */
-        val hour: Long,
+        /**
+         * Номер 15-минутного отрезка: разбор повторяется, чтобы сдвигался текущий час, а после полуночи
+         * сменилось «сегодня». 15 минут — потому что пояса бывают со смещением :30 и :45 (Индия, Непал),
+         * и местный час начинается на границе такого отрезка, а не часа UTC.
+         */
+        val slot: Long,
     )
 
     companion object {
         @Volatile private var memo: Pair<CacheKey, Forecast>? = null
-        private const val HOUR_MS = 3_600_000L
+        private const val SLOT_MS = 15 * 60_000L
 
         const val DEFAULT_INTERVAL = 60L
         /** WorkManager не позволяет периодические задачи чаще 15 минут. */

@@ -9,7 +9,6 @@ import android.graphics.drawable.Icon
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Date
-import kotlin.math.roundToInt
 
 object WidgetRenderer {
 
@@ -65,14 +64,16 @@ object WidgetRenderer {
         val stamp = (time + (if (p.clearSky) " ☀" else "") + (if (stale) " ⚠" else "") + if (updating) " ↻" else "")
             .takeIf { p.showTime || updating }
         val window = Sun.windowText(ctx, d.hourly).takeIf { p.showWindow && d.hourly.isNotEmpty() }
-        val max = d.uvMaxToday?.let { ctx.getString(R.string.max_fmt, it.roundToInt()) }?.takeIf { p.showMax }
+        val max = d.uvMaxToday?.let { ctx.getString(R.string.max_fmt, Sun.formatUv(it)) }?.takeIf { p.showMax }
         val burn = Sun.burnMinutes(uv, p.skinType)
             ?.let { ctx.getString(R.string.burn_fmt, Sun.formatMinutes(ctx, it)) }?.takeIf { p.showBurn }
         val temp = Sun.temp(d.temp)?.takeIf { p.showTemp }
         val place = d.place?.takeIf { p.showPlace }
         val narrow = wDp < 220
 
-        v.setTextViewText(R.id.uv_value, uv.roundToInt().toString())
+        v.setTextViewText(R.id.uv_value, Sun.formatUv(uv))
+        // «10.3» — четыре знака: уменьшаем шрифт, чтобы число осталось в круге.
+        if (uv >= 9.95) v.setTextViewTextSize(R.id.uv_value, android.util.TypedValue.COMPLEX_UNIT_SP, if (chart) 14f else 18f)
         v.setInt(R.id.circle, "setColorFilter", color)
 
         // Значки защиты: в узком виджете — только эмодзи, в широком — с подписями.

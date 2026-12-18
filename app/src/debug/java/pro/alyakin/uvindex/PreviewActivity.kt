@@ -29,10 +29,16 @@ class PreviewActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             val prefs = Prefs(this@PreviewActivity)
-            val data = prefs.lastData()
+            val real = prefs.lastData()
                 ?: UvRepository.target(this@PreviewActivity)
                     ?.let { runCatching { UvRepository.fetch(this@PreviewActivity, it).today }.getOrNull() }
                 ?: return@launch
+            // --ef uv 10.9: тот же прогноз, растянутый так, чтобы «сейчас» было равно заданному (проверка длинных чисел).
+            val target = intent.getFloatExtra("uv", -1f).toDouble()
+            val data = if (target < 0 || real.uvNow() <= 0.0) real else {
+                val k = target / real.uvNow()
+                real.copy(uv = real.uv * k, uvMaxToday = real.uvMaxToday?.times(k), hourly = real.hourly.map { it * k })
+            }
             if (intent.getBooleanExtra("store", false)) storeLayout(col, data) else sizes(col, data, chart)
         }
     }

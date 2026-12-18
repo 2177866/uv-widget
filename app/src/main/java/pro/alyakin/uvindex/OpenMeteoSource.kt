@@ -51,10 +51,13 @@ object OpenMeteoSource : UvSource {
         val local = now.atOffset(ZoneOffset.ofTotalSeconds(offset))
         // День загрузки — 0; после полуночи без новой загрузки — следующий день из того же ответа.
         val day = days.indexOfFirst { it.date == local.toLocalDate() }.coerceAtLeast(0)
-        val current = r.current.takeIf { day == 0 }
-        // "2026-12-18T08:54" → 8: текущий — тот час, в котором мы сейчас.
-        val curHour = current?.time?.substringAfter('T')?.take(2)?.toIntOrNull()?.coerceIn(0, 23)
-            ?: local.hour.takeIf { day > 0 } ?: 12
+        // Час — всегда местный «сейчас», а не момент загрузки: при разборе из кеша в 15:00 окно графика
+        // и узкий виджет должны стоять на 15, а не на утреннем часе загрузки.
+        val curHour = local.hour
+        // Блок current — замер на момент загрузки ("2026-12-18T08:54"). Берём его, только пока не ушли из того часа.
+        val current = r.current?.takeIf {
+            it.time?.take(13) == "${local.toLocalDate()}T%02d".format(curHour)
+        }
         val today = UvData(
             uv = (if (clearSky) current?.uvClearSky else current?.uv) ?: hourlyUv.getOrElse(day * 24 + curHour) { 0.0 },
             uvMaxToday = dailyMax.getOrNull(day),
@@ -62,7 +65,7 @@ object OpenMeteoSource : UvSource {
             updatedAt = fetchedAt,
             hourly = hourlyUv.slice24(day),
             currentHour = curHour,
-            temp = current?.temperature ?: hourlyTemp.getOrNull(day * 24 + curHour).takeIf { day > 0 },
+            temp = current?.temperature ?: hourlyTemp.getOrNull(day * 24 + curHour),
             hourlyTemp = hourlyTemp.slice24(day),
             utcOffsetSec = offset,
             date = days.getOrNull(day)?.date,

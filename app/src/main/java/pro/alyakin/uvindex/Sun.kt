@@ -6,6 +6,16 @@ import kotlin.math.roundToInt
 /** Уровни, советы по защите, окно защиты и время до ожога. Все оценки приблизительные. */
 object Sun {
 
+    /**
+     * Текущий UV с одним знаком после запятой (5,3 или 5.3 — по языку). Значение между часами считается
+     * линейно, и дробь показывает, где именно на линии графика оно находится. Целое — без дроби: 11, а не 11.0.
+     */
+    fun formatUv(uv: Double): String {
+        val tenths = Math.round(uv * 10)
+        return if (tenths % 10 == 0L) (tenths / 10).toString()
+               else String.format(java.util.Locale.getDefault(), "%.1f", tenths / 10.0)
+    }
+
     /** Минимальная эритемная доза (Дж/м²) по типу кожи Фицпатрика I–VI. */
     private val MED = mapOf(1 to 200.0, 2 to 250.0, 3 to 300.0, 4 to 450.0, 5 to 600.0, 6 to 1000.0)
 

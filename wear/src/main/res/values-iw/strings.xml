@@ -7,7 +7,7 @@
     <string name="level_extreme">קיצוני</string>
     <string name="window_fmt">הגנה %1$d–%2$d</string>
     <string name="window_none">אין צורך בהגנה</string>
-    <string name="max_fmt">מקס׳ %d</string>
+    <string name="max_fmt">מקס׳ %s</string>
     <string name="burn_fmt">כוויה ~%s</string>
     <string name="min_fmt">%d דק׳</string>
     <string name="hour_fmt">%d ש׳</string>

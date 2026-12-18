@@ -44,6 +44,16 @@ class ForecastTest {
         assertEquals(20.0, d.temp!!, 1e-9) // температура из почасового прогноза
     }
 
+    @Test fun laterTheSameDayHourFollowsTheClockNotTheDownload() {
+        // Загружено в 08:54, без сети до 12:20 того же дня.
+        val now = Instant.parse("2026-06-01T03:20:00Z")
+        val d = parse(now = now).today
+        assertEquals(LocalDate.of(2026, 6, 1), d.date)
+        assertEquals(12, d.currentHour) // окно узкого виджета — от 12, а не от 8
+        assertEquals(9.0, d.uv, 1e-9) // замер current (4.2) устарел — берём час 12 из прогноза
+        assertEquals(20.0, d.temp!!, 1e-9) // и температуру тоже, а не 21.5 на момент загрузки
+    }
+
     @Test fun todayAndWeekFromOneResponse() {
         val f = parse()
         assertEquals(8, f.today.currentHour)
