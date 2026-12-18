@@ -54,7 +54,9 @@ fun uvAt(hourly: List<Double>, t: Double): Double {
     val h = t.toInt().coerceIn(0, hourly.lastIndex)
     val a = hourly[h]
     val b = hourly.getOrElse(h + 1) { a }
-    return (a + (b - a) * (t - h)).coerceAtLeast(0.0)
+    val fraction = t - h
+    val delta = b - a
+    return (a + delta * fraction).coerceAtLeast(0.0)
 }
 
 fun systemOffsetSec(): Int = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds

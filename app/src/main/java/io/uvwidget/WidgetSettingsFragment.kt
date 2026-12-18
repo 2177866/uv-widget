@@ -21,7 +21,7 @@ class WidgetSettingsFragment : SettingsPage<FragmentSettingsWidgetBinding>(Fragm
 
     private val countries: List<Pair<String, String>> by lazy {
         Locale.getISOCountries()
-            .map { it to Locale("", it).getDisplayCountry(Locale.getDefault()) }
+            .map { it to Locale.Builder().setRegion(it).build().getDisplayCountry(Locale.getDefault()) }
             .sortedBy { it.second }
     }
 

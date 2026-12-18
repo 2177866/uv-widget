@@ -2,9 +2,11 @@ package io.uvwidget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
@@ -118,20 +120,34 @@ object UvRepository {
         val longitude: Double,
     )
 
-    private fun placeName(context: Context, lat: Double, lon: Double): String? {
+    private suspend fun placeName(context: Context, lat: Double, lon: Double): String? {
         val prefs = Prefs(context)
         prefs.cachedPlace(lat, lon, CACHE_RADIUS_M)?.let { return it }
-        @Suppress("DEPRECATION")
-        val name = runCatching {
-            Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
-                ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
-        }.getOrNull()
+        val name = geocode(context, lat, lon)?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
         if (name != null) prefs.cachePlace(lat, lon, name)
         return name
+    }
+
+    /** Адрес по координатам. Android 13+ — асинхронный API; старый синхронный — только на 12. */
+    private suspend fun geocode(context: Context, lat: Double, lon: Double): Address? {
+        val geocoder = Geocoder(context, Locale.getDefault())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            @Suppress("DEPRECATION")
+            return runCatching { geocoder.getFromLocation(lat, lon, 1)?.firstOrNull() }.getOrNull()
+        }
+        return withTimeoutOrNull(GEOCODER_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(list: MutableList<Address>) { if (cont.isActive) cont.resume(list.firstOrNull()) }
+                    override fun onError(message: String?) { if (cont.isActive) cont.resume(null) }
+                })
+            }
+        }
     }
 
     /** Точка геолокации считается актуальной 45 минут. */
     private const val LOCATION_CACHE_MS = 45 * 60 * 1000L
     private const val MAX_FIX_AGE_NS = 24 * 60 * 60 * 1_000_000_000L
     private const val CACHE_RADIUS_M = 5_000f
+    private const val GEOCODER_TIMEOUT_MS = 10_000L
 }

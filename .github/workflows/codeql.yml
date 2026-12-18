@@ -30,3 +30,16 @@ jobs:
           queries: security-and-quality
       - run: ./gradlew --no-daemon assembleFossDebug :wear:assembleDebug
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          upload: never
+          output: sarif
+      # Код, сгенерированный сборкой (ViewBinding, R и т.п.), — не наш: убираем его из отчёта.
+      - name: Drop results in generated code
+        run: |
+          for f in sarif/*.sarif; do
+            jq '.runs[].results |= map(select(all(.locations[]?; .physicalLocation.artifactLocation.uri | test("/build/") | not)))' "$f" > tmp.sarif
+            mv tmp.sarif "$f"
+          done
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif
