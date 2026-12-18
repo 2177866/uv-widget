@@ -5,7 +5,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 /**
@@ -30,7 +32,7 @@ object OpenMeteoSource : UvSource {
             if (fahrenheit) "&temperature_unit=fahrenheit" else ""
     )
 
-    override fun parse(raw: String, place: String?, fetchedAt: Long, clearSky: Boolean): Forecast {
+    override fun parse(raw: String, place: String?, fetchedAt: Long, clearSky: Boolean, now: Instant): Forecast {
         val r = json.decodeFromString<Response>(raw)
         val hourlyUv = (if (clearSky) r.hourly.uvClearSky else r.hourly.uv).zeroed()
         val hourlyTemp = r.hourly.temperature.zeroed()
@@ -45,19 +47,25 @@ object OpenMeteoSource : UvSource {
                 r.daily.temperatureMin.getOrNull(i),
             )
         }
-        val current = r.current
+        val offset = r.utcOffsetSeconds ?: systemOffsetSec()
+        val local = now.atOffset(ZoneOffset.ofTotalSeconds(offset))
+        // День загрузки — 0; после полуночи без новой загрузки — следующий день из того же ответа.
+        val day = days.indexOfFirst { it.date == local.toLocalDate() }.coerceAtLeast(0)
+        val current = r.current.takeIf { day == 0 }
         // "2026-12-18T08:54" → 8: текущий — тот час, в котором мы сейчас.
-        val curHour = current?.time?.substringAfter('T')?.take(2)?.toIntOrNull()?.coerceIn(0, 23) ?: 12
+        val curHour = current?.time?.substringAfter('T')?.take(2)?.toIntOrNull()?.coerceIn(0, 23)
+            ?: local.hour.takeIf { day > 0 } ?: 12
         val today = UvData(
-            uv = (if (clearSky) current?.uvClearSky else current?.uv) ?: hourlyUv.getOrElse(curHour) { 0.0 },
-            uvMaxToday = dailyMax.firstOrNull(),
+            uv = (if (clearSky) current?.uvClearSky else current?.uv) ?: hourlyUv.getOrElse(day * 24 + curHour) { 0.0 },
+            uvMaxToday = dailyMax.getOrNull(day),
             place = place,
             updatedAt = fetchedAt,
-            hourly = hourlyUv.slice24(0),
+            hourly = hourlyUv.slice24(day),
             currentHour = curHour,
-            temp = current?.temperature,
-            hourlyTemp = hourlyTemp.slice24(0),
-            utcOffsetSec = r.utcOffsetSeconds ?: systemOffsetSec(),
+            temp = current?.temperature ?: hourlyTemp.getOrNull(day * 24 + curHour).takeIf { day > 0 },
+            hourlyTemp = hourlyTemp.slice24(day),
+            utcOffsetSec = offset,
+            date = days.getOrNull(day)?.date,
         )
         return Forecast(today, days)
     }

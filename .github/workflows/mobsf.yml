@@ -23,15 +23,27 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # Без ключа подписи release собирается неподписанным — для анализа этого достаточно.
+      # Без ключа подписи release собирается неподписанным.
       - run: ./gradlew --no-daemon assembleFossRelease assembleFullRelease
+      # MobSF считает неподписанный APK находкой high. Подписываем временным ключом той же схемой (v2/v3),
+      # что и релиз: проверяется подпись как таковая, а настоящий ключ в эту задачу не попадает.
+      - name: Подпись временным ключом
+        run: |
+          keytool -genkeypair -keystore scan.jks -storepass scan-only -keypass scan-only -alias scan \
+            -keyalg RSA -keysize 4096 -validity 1 -dname "CN=MobSF scan" -noprompt
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          mkdir -p signed
+          for apk in app/build/outputs/apk/*/release/*-unsigned.apk; do
+            "$APKSIGNER" sign --ks scan.jks --ks-pass pass:scan-only --out "signed/$(basename "$apk" -unsigned.apk).apk" "$apk"
+          done
+          ls signed
       - name: Сканирование
         env:
           KEY: ci-local-only-key
         run: |
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/login/ && break; sleep 5; done
           mkdir -p mobsf
-          for apk in app/build/outputs/apk/*/release/*.apk; do
+          for apk in signed/*.apk; do
             n=$(basename "$apk" .apk)
             H=$(curl -s -F "file=@$apk" -H "Authorization: $KEY" http://localhost:8000/api/v1/upload | jq -r .hash)
             curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scan > /dev/null

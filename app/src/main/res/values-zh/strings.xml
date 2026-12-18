@@ -39,6 +39,7 @@
     <string name="burn_label">不涂防晒晒伤</string>
     <string name="max_today_label">今日最高</string>
     <string name="error_network">无网络连接，显示已保存的数据。</string>
+    <string name="error_network_empty">无网络连接。联网后将加载数据。</string>
     <string name="error_service">天气服务无响应，请稍后再试。</string>
     <string name="error_generic">无法加载数据，请稍后再试。</string>
     <string name="no_target">请允许位置权限或在设置中选择城市</string>

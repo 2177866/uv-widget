@@ -15,6 +15,9 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK" | tail -1
 adb shell cmd locale set-app-locales $PKG --locales en
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+# Эмулятор помнит режим полёта между запусками (его мог включить прошлый Monkey).
+adb shell cmd connectivity airplane-mode disable
+adb shell svc wifi enable
 adb shell cmd uimode night no
 
 # Настройки: Рио-де-Жанейро, тип кожи II, SPF 30, график на виджете.
@@ -111,13 +114,15 @@ LEAKS=${LEAKS:-0}
 # UvApp пишет каждое нарушение StrictMode с тегом UvStrictMode: APP — в стеке есть код приложения.
 STRICT_APP=$(grep -c "UvStrictMode: APP" "$OUT/logcat.txt")
 STRICT_LIB=$(grep -c "UvStrictMode: LIB" "$OUT/logcat.txt")
-grep -A12 "UvStrictMode: APP" "$OUT/logcat.txt" > "$OUT/strictmode.txt"
+grep -A30 "UvStrictMode: APP" "$OUT/logcat.txt" > "$OUT/strictmode.txt"
+# Разрешено одно: чтение настроек в UvApp.onCreate (тема нужна до первого кадра). Всё остальное — провал.
+STRICT_NEW=$(awk '/UvStrictMode: APP/{if(n)bad+=!ok; n=1; ok=0} /UvApp\.onCreate/{ok=1} END{if(n)bad+=!ok; print bad+0}' "$OUT/strictmode.txt")
 {
   echo "crashes: $CRASH"
   echo "monkey finished: $MONKEY"
   echo "leakcanary application leaks: $LEAKS"
-  echo "strictmode violations: app code $STRICT_APP, libraries/system $STRICT_LIB (details: strictmode.txt)"
+  echo "strictmode violations: app code $STRICT_APP (unexpected: $STRICT_NEW), libraries/system $STRICT_LIB (details: strictmode.txt)"
   echo "gps (expect Sydney, lat -33.86): $(grep -q 'name="lat">-33.8' "$OUT/gps.txt" && echo ok || echo FAILED) $(tr '\n' ' ' < "$OUT/gps.txt")"
 } | tee "$OUT/summary.txt"
-# Провал: падение, незавершённый Monkey или утечка памяти. StrictMode — предупреждение в отчёте.
-[ "$CRASH" = 0 ] && [ "$MONKEY" = 1 ] && [ "$LEAKS" = 0 ]
+# Провал: падение, незавершённый Monkey, утечка памяти или новое нарушение StrictMode в коде приложения.
+[ "$CRASH" = 0 ] && [ "$MONKEY" = 1 ] && [ "$LEAKS" = 0 ] && [ "$STRICT_NEW" = 0 ]

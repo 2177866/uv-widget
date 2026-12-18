@@ -25,8 +25,24 @@ class ForecastTest {
                   "temperature_2m_max":[25,26],"temperature_2m_min":[15,16]}}
     """.trimIndent()
 
-    private fun parse(clearSky: Boolean = false, fetchedAt: Long = 0) =
-        OpenMeteoSource.parse(tokyo, "Tokyo", fetchedAt, clearSky)
+    /** Загружено 1 июня в 08:54 по Токио. */
+    private val loadedAt = Instant.parse("2026-05-31T23:54:00Z")
+
+    private fun parse(clearSky: Boolean = false, now: Instant = loadedAt) =
+        OpenMeteoSource.parse(tokyo, "Tokyo", loadedAt.toEpochMilli(), clearSky, now)
+
+    @Test fun afterMidnightTodayIsTakenFromCachedNextDay() {
+        // 2 июня 00:30 по Токио, новой загрузки не было: «сегодня» — второй день из того же ответа.
+        val now = Instant.parse("2026-06-01T15:30:00Z")
+        val d = parse(now = now).today
+        assertEquals(LocalDate.of(2026, 6, 2), d.date)
+        assertEquals(3.0, d.hourly[12], 1e-9)
+        assertEquals(0, d.currentHour)
+        assertEquals(0.5, d.nowPosition(now)!!, 1e-9)
+        assertEquals(0.0, d.uvNow(now), 1e-9) // ночь — 0, а не вчерашние 4.2
+        assertNull(d.uvMaxToday) // максимум на 2 июня в ответе — null
+        assertEquals(20.0, d.temp!!, 1e-9) // температура из почасового прогноза
+    }
 
     @Test fun todayAndWeekFromOneResponse() {
         val f = parse()

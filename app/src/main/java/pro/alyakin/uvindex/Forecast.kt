@@ -22,6 +22,8 @@ data class UvData(
     val hourlyTemp: List<Double> = emptyList(),
     /** Смещение часового пояса места от UTC (секунды): по нему считаются «сегодня» и текущий час. */
     val utcOffsetSec: Int = systemOffsetSec(),
+    /** День, к которому относятся hourly; null — день загрузки. После полуночи — следующий день из кеша. */
+    val date: LocalDate? = null,
 ) {
     val zone: ZoneOffset get() = ZoneOffset.ofTotalSeconds(utcOffsetSec)
 
@@ -42,7 +44,8 @@ data class UvData(
     fun nowPosition(now: Instant = Instant.now()): Double? {
         if (hourly.size < 24) return null
         val n = now.atOffset(zone)
-        if (n.toLocalDate() != Instant.ofEpochMilli(updatedAt).atOffset(zone).toLocalDate()) return null
+        val dataDay = date ?: Instant.ofEpochMilli(updatedAt).atOffset(zone).toLocalDate()
+        if (n.toLocalDate() != dataDay) return null
         return n.hour + n.minute / 60.0
     }
 

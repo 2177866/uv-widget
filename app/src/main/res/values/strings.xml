@@ -47,6 +47,7 @@
     <string name="burn_label">Burn without sunscreen</string>
     <string name="max_today_label">Max today</string>
     <string name="error_network">No connection. Showing saved data.</string>
+    <string name="error_network_empty">No connection. Data will load when you\'re online.</string>
     <string name="error_service">The weather service is not responding. Try again later.</string>
     <string name="error_generic">Couldn\'t load data. Try again later.</string>
     <string name="no_target">Allow location or choose a city in Settings</string>

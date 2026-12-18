@@ -47,7 +47,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                errorText(e)
+                errorText(e, hasData = _state.value.forecast != null)
             }
             _state.update { it.copy(loading = false, error = error) }
         }
@@ -58,10 +58,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         /** Понятное сообщение вместо текста исключения. */
         @StringRes
-        fun errorText(e: Exception): Int = when (e) {
+        fun errorText(e: Exception, hasData: Boolean = true): Int = when (e) {
             is UvUpdater.NoTargetException -> R.string.no_target
             is Http.HttpException -> R.string.error_service
-            is IOException -> R.string.error_network
+            is IOException -> if (hasData) R.string.error_network else R.string.error_network_empty
             else -> R.string.error_generic
         }
     }

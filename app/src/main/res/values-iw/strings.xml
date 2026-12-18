@@ -39,6 +39,7 @@
     <string name="burn_label">כוויה בלי קרם</string>
     <string name="max_today_label">מקס׳ היום</string>
     <string name="error_network">אין חיבור. מוצגים נתונים שמורים.</string>
+    <string name="error_network_empty">אין חיבור. הנתונים ייטענו כשתהיה גישה לאינטרנט.</string>
     <string name="error_service">שירות מזג האוויר לא מגיב. נסו שוב מאוחר יותר.</string>
     <string name="error_generic">טעינת הנתונים נכשלה. נסו שוב מאוחר יותר.</string>
     <string name="no_target">אפשרו מיקום או בחרו עיר בהגדרות</string>

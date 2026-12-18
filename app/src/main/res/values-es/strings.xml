@@ -39,6 +39,7 @@
     <string name="burn_label">Quemadura sin protector</string>
     <string name="max_today_label">Máx. hoy</string>
     <string name="error_network">Sin conexión. Se muestran los datos guardados.</string>
+    <string name="error_network_empty">Sin conexión. Los datos se cargarán cuando haya internet.</string>
     <string name="error_service">El servicio meteorológico no responde. Inténtalo más tarde.</string>
     <string name="error_generic">No se pudieron cargar los datos. Inténtalo más tarde.</string>
     <string name="no_target">Permite la ubicación o elige una ciudad en Ajustes</string>

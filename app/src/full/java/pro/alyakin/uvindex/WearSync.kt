@@ -14,13 +14,15 @@ object WearSync {
     fun push(ctx: Context, d: UvData) {
         val req = PutDataMapRequest.create(PATH).apply {
             val window = Sun.protectionWindow(d.hourly)
-            dataMap.putDouble("uv", d.uv)
+            // То же значение по линии прогноза, что в виджете и уведомлении.
+            val uv = d.uvNow()
+            dataMap.putDouble("uv", uv)
             dataMap.putDouble("max", d.uvMaxToday ?: -1.0)
             dataMap.putString("place", d.place ?: "")
             dataMap.putLong("time", d.updatedAt)
             dataMap.putInt("win_from", window?.first ?: -1)
             dataMap.putInt("win_to", window?.second ?: -1)
-            dataMap.putInt("burn_min", Sun.burnMinutes(d.uv, Prefs(ctx).skinType) ?: -1)
+            dataMap.putInt("burn_min", Sun.burnMinutes(uv, Prefs(ctx).skinType) ?: -1)
         }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(ctx).putDataItem(req) }
     }

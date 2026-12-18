@@ -43,6 +43,7 @@
     <string name="burn_label">Ожог без крема</string>
     <string name="max_today_label">Макс. сегодня</string>
     <string name="error_network">Нет сети. Показаны сохранённые данные.</string>
+    <string name="error_network_empty">Нет сети. Данные загрузятся, когда появится интернет.</string>
     <string name="error_service">Сервис погоды не отвечает. Попробуйте позже.</string>
     <string name="error_generic">Не удалось загрузить данные. Попробуйте позже.</string>
     <string name="no_target">Разрешите геолокацию или выберите город в настройках</string>

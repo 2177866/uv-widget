@@ -1,5 +1,7 @@
 package pro.alyakin.uvindex
 
+import java.time.Instant
+
 /**
  * Источник данных UV. Новый провайдер — новый класс; экраны, виджет и уведомления о нём не знают.
  *
@@ -17,7 +19,11 @@ interface UvSource {
     suspend fun download(target: Target, fahrenheit: Boolean): String
 
     /** Разобрать сохранённый ответ. fetchedAt — когда он был загружен (мс). */
-    fun parse(raw: String, place: String?, fetchedAt: Long, clearSky: Boolean): Forecast
+    /**
+     * «Сегодня» в результате — сегодняшний день места на момент now, а не день загрузки:
+     * после полуночи виджет берёт новый день из того же кеша.
+     */
+    fun parse(raw: String, place: String?, fetchedAt: Long, clearSky: Boolean, now: Instant = Instant.now()): Forecast
 }
 
 /** Известные источники. Сейчас один; выбор появится в настройках, когда их станет больше. */

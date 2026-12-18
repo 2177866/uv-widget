@@ -11,6 +11,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Графики: почасовой UV линией (+ линия температуры) и UV/температура по дням. */
@@ -61,7 +62,8 @@ object ChartRenderer {
         val labelH = 34f
         val side = 14f
         // Если есть температура — сверху отдельная полоса под её линию, чтобы подписи не налезали на график.
-        val strip = if (temps != null) h * 0.28f else 0f
+        // В высоком виджете полоса не растёт дальше 150 px: температура — подсказка, главное — UV.
+        val strip = if (temps != null) min(h * 0.28f, 150f) else 0f
         val top = strip + 40f
         val base = h - labelH
         val nowValue = now?.takeIf { it >= first && it <= last }?.let { uvAt(hourly, it) }
@@ -141,9 +143,9 @@ object ChartRenderer {
         lineColor: Int, textColor: Int, labelAt: Set<Int>,
     ) {
         if (pts.size < 2) return
-        val lo = pts.minOf { it.second }
-        val hi = pts.maxOf { it.second }
-        val span = (hi - lo).coerceAtLeast(1.0)
+        // Шкала не уже 6 градусов: колебание на 1° не должно выглядеть обрывом.
+        val span = (pts.maxOf { it.second } - pts.minOf { it.second }).coerceAtLeast(MIN_TEMP_SPAN)
+        val lo = (pts.maxOf { it.second } + pts.minOf { it.second }) / 2 - span / 2
         fun y(t: Double) = (bottom - (t - lo) / span * (bottom - top)).toFloat()
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = 4f; color = lineColor
@@ -201,4 +203,6 @@ object ChartRenderer {
         }
         return bmp
     }
+
+    private const val MIN_TEMP_SPAN = 6.0
 }

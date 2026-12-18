@@ -28,6 +28,7 @@ class UvWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, pa
 
     companion object {
         private const val PERIODIC = "uv_periodic"
+        private const val TICK = "uv_tick"
         private const val ONCE = "uv_once"
         private val NET = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -41,6 +42,9 @@ class UvWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, pa
                 else ExistingPeriodicWorkPolicy.KEEP,
                 req
             )
+            // Значение по линии прогноза и ⚠ меняются со временем и без сети: перерисовываем из кеша.
+            val tick = PeriodicWorkRequestBuilder<UvTickWorker>(TICK_MINUTES, TimeUnit.MINUTES).build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(TICK, ExistingPeriodicWorkPolicy.KEEP, tick)
         }
 
         fun refreshNow(ctx: Context) {
@@ -49,6 +53,21 @@ class UvWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, pa
             WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, req)
         }
 
-        fun cancel(ctx: Context) = WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC)
+        fun cancel(ctx: Context) = WorkManager.getInstance(ctx).run {
+            cancelUniqueWork(PERIODIC); cancelUniqueWork(TICK)
+        }
+
+        private const val TICK_MINUTES = 30L
+    }
+}
+
+/**
+ * Перерисовка из кеша без сети, раз в 30 минут: виджет, строка на экране блокировки и часы
+ * двигаются по сохранённому прогнозу, а устаревшие данные получают ⚠, даже если загрузки не было.
+ */
+class UvTickWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        UvUpdater.republish(applicationContext)
+        return Result.success()
     }
 }

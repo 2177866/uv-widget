@@ -39,6 +39,7 @@
     <string name="burn_label">Sonnenbrand ohne Creme</string>
     <string name="max_today_label">Max. heute</string>
     <string name="error_network">Keine Verbindung. Gespeicherte Daten werden angezeigt.</string>
+    <string name="error_network_empty">Keine Verbindung. Die Daten werden geladen, sobald du online bist.</string>
     <string name="error_service">Der Wetterdienst antwortet nicht. Bitte später erneut versuchen.</string>
     <string name="error_generic">Daten konnten nicht geladen werden. Bitte später erneut versuchen.</string>
     <string name="no_target">Standort erlauben oder Stadt in den Einstellungen wählen</string>
